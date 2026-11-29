@@ -98,6 +98,16 @@
       content: "";
     }
 
+    /* Временный маркер пустого блока */
+
+.block:empty::before {
+  content: "·";
+  color: #a99ac5;
+  opacity: 0.8;
+  font-size: 25px;
+  cursor: text;
+}
+    
   </style>
 </head>
 
