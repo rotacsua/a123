@@ -212,6 +212,12 @@ editor.addEventListener("input", function(event) {
     block.classList.remove("dialogue");
   }
 });
+
+  /* Режим просмотра только диалогов */
+
+#editor.dialogue-mode .block:not(.dialogue) {
+  display: none;
+}
   
 </script>
   
