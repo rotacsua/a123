@@ -1,0 +1,12 @@
+
+{
+  "name": "A123",
+  "short_name": "A123",
+  "description": "Personal creative archive",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#242033",
+  "theme_color": "#242033",
+  "orientation": "portrait"
+}
+
