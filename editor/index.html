@@ -190,35 +190,7 @@ if (event.key === "Backspace") {
     return;
   }
 } 
-  const block = event.target.closest(".block");
-
-  if (!block) return;
-
-  const isEmpty = block.textContent.trim() === "";
-
-  if (isEmpty) {
-    event.preventDefault();
-
-    const blocks = editor.querySelectorAll(".block");
-    const previous = block.previousElementSibling;
-    const next = block.nextElementSibling;
-
-    // Не удаляем последний блок редактора
-    if (blocks.length > 1) {
-      block.remove();
-    } else {
-      block.innerHTML = "";
-    }
-
-    // Возвращаем фокус соседнему блоку
-    const target = previous || next || block;
-
-    target.focus();
-
-    return;
-  }
-}
-
+  
 if (event.key !== "Enter") return;
 
     event.preventDefault();
