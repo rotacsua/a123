@@ -107,6 +107,7 @@ main {
 }
 
 #editor {
+  position: relative;
   min-height: 65vh;
   font-size: var(--font-size);
   line-height: var(--line-height);
@@ -192,19 +193,22 @@ main {
   opacity: .85;
 }
 
-/* Панель действий группы */
+/* Панель действий группы
+   ВАЖНО: панель находится непосредственно в editor,
+   а не внутри редактируемой строки. */
 
 .group-actions {
   position: absolute;
   z-index: 5;
   right: 0;
-  bottom: -35px;
   display: none;
   align-items: center;
   gap: 3px;
   padding: 2px;
   border-radius: 10px;
   background: rgba(48,42,67,.96);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .group-actions.visible {
@@ -335,11 +339,13 @@ body.dragging-group {
   -webkit-user-select: none;
   user-select: none;
 }
+
 /* Уменьшение всех текстовых блоков при перетаскивании */
 
 body.dragging-group #editor .line:not(.gap) {
   font-size: 60%;
 }
+
 /* Исходный блок во время перемещения */
 
 .line.drag-source {
@@ -676,6 +682,7 @@ body.dragging-group #editor .line:not(.gap) {
     const seen = new Set();
 
     [...editor.children].forEach(line => {
+      if (!line.classList.contains("line")) return;
       if (line.classList.contains("gap")) return;
 
       const id = line.dataset.block;
@@ -727,6 +734,8 @@ body.dragging-group #editor .line:not(.gap) {
       const first = lines[0];
       const last = lines[lines.length - 1];
 
+      /* Ручка всегда напротив первой строки блока */
+
       const handle = document.createElement("button");
       handle.type = "button";
       handle.className = "group-handle";
@@ -736,6 +745,12 @@ body.dragging-group #editor .line:not(.gap) {
       handle.title = "Выбрать или переместить группу";
 
       first.appendChild(handle);
+
+      /*
+        Панель действий теперь является отдельным элементом
+        внутри editor, а не частью последней строки.
+        Это предотвращает её удаление клавишей Backspace.
+      */
 
       const actions = document.createElement("div");
       actions.className = "group-actions";
@@ -762,7 +777,12 @@ body.dragging-group #editor .line:not(.gap) {
         actions.appendChild(button);
       });
 
-      last.appendChild(actions);
+      /* Размещаем панель под последней строкой группы */
+
+      actions.style.top =
+        (last.offsetTop + last.offsetHeight - 2) + "px";
+
+      editor.appendChild(actions);
     });
 
     updateGroupSelection();
@@ -799,17 +819,16 @@ body.dragging-group #editor .line:not(.gap) {
       });
   }
 
-    function selectGroup(id) {
+  function selectGroup(id) {
     selectedBlock = String(id);
 
-    /* Убираем фокус с текстового редактора,
-       чтобы не появлялась клавиатура Android */
+    /* Убираем фокус с редактора, чтобы скрыть клавиатуру Android */
 
     editor.blur();
 
     updateGroupSelection();
   }
-  
+
   function clearGroupSelection() {
     selectedBlock = null;
     updateGroupSelection();
@@ -974,18 +993,12 @@ body.dragging-group #editor .line:not(.gap) {
     let firstNewLine = null;
     let next = gap.nextElementSibling;
 
-    /*
-      Если после пропуска идут строки старого блока,
-      переносим их все в новый блок.
-    */
-
     if (
       next &&
       next.classList.contains("line") &&
       !next.classList.contains("gap")
     ) {
       const oldId = next.dataset.block;
-
       const previous = gap.previousElementSibling;
 
       if (
@@ -1009,11 +1022,6 @@ body.dragging-group #editor .line:not(.gap) {
         }
       }
     }
-
-    /*
-      Если после пропуска нет продолжения старого блока,
-      создаём новую пустую строку.
-    */
 
     if (!firstNewLine) {
       const line = createLine(newId);
@@ -1138,7 +1146,6 @@ body.dragging-group #editor .line:not(.gap) {
     );
 
     const last = lines[lines.length - 1];
-
     const separator = createGap();
 
     last.after(separator);
@@ -1238,7 +1245,6 @@ body.dragging-group #editor .line:not(.gap) {
 
     if (!lines.length) return null;
 
-    const firstRect = lines[0].getBoundingClientRect();
     const width = Math.max(
       120,
       ...lines.map(line => line.getBoundingClientRect().width)
@@ -1334,7 +1340,7 @@ body.dragging-group #editor .line:not(.gap) {
       });
     }
 
-        if (!dragState.dragging) return;
+    if (!dragState.dragging) return;
 
     /* Автопрокрутка страницы при приближении к краям */
 
@@ -1352,7 +1358,7 @@ body.dragging-group #editor .line:not(.gap) {
       window.scrollBy(0, Math.ceil(intensity * maxSpeed));
     }
 
-    /* Миниатюра следует за пальцем */ 
+    /* Миниатюра следует за пальцем */
 
     if (dragState.preview) {
       dragState.preview.style.left = (event.clientX + 12) + "px";
@@ -1360,11 +1366,6 @@ body.dragging-group #editor .line:not(.gap) {
     }
 
     clearDropTargets();
-
-    /*
-      Миниатюра имеет pointer-events:none,
-      поэтому здесь определяется настоящий элемент под пальцем.
-    */
 
     const element = document.elementFromPoint(
       event.clientX,
