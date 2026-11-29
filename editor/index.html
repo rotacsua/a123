@@ -20,9 +20,7 @@
   --line-height: 1.65;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html, body {
   margin: 0;
@@ -50,15 +48,11 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
-/* Свободная область под название сцены */
-
 .scene-title {
   flex: 1;
   min-width: 0;
   min-height: 38px;
 }
-
-/* Правая группа панели */
 
 .toolbar-actions {
   display: flex;
@@ -118,11 +112,15 @@ main {
   line-height: var(--line-height);
   overflow-wrap: anywhere;
   caret-color: white;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Строки */
 
 .line {
+  position: relative;
   min-height: 1.65em;
   line-height: var(--line-height);
   white-space: pre-wrap;
@@ -130,6 +128,7 @@ main {
   outline: none;
   font-size: inherit;
   color: var(--text);
+  border-radius: 4px;
 }
 
 .line:empty::before {
@@ -142,6 +141,7 @@ main {
 .line.gap {
   min-height: 1.65em;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .line.gap::before {
@@ -150,11 +150,93 @@ main {
   opacity: .45;
 }
 
-/* Выделение */
+/* Выбранная группа */
 
 .line.selected {
-  background: rgba(185,169,215,.13);
-  border-radius: 4px;
+  background: rgba(185,169,215,.12);
+}
+
+/* Ручка выбора группы */
+
+.group-handle {
+  position: absolute;
+  z-index: 4;
+  right: -19px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  opacity: .25;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.group-handle::before {
+  content: "";
+  width: 3px;
+  height: 15px;
+  border-radius: 5px;
+  background: var(--accent);
+  box-shadow: 5px 0 0 var(--accent);
+}
+
+.group-handle:active,
+.group-handle.active {
+  opacity: .85;
+}
+
+/* Панель действий группы */
+
+.group-actions {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: -35px;
+  display: none;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(48,42,67,.96);
+}
+
+.group-actions.visible {
+  display: flex;
+}
+
+.group-actions button {
+  width: 31px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d8cbed;
+  display: grid;
+  place-items: center;
+}
+
+.group-actions button:active {
+  background: var(--panel-light);
+}
+
+.group-actions button.delete {
+  color: #d99aab;
+}
+
+.group-actions svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Только диалоги */
@@ -180,9 +262,7 @@ main {
   display: none;
 }
 
-.menu.open {
-  display: block;
-}
+.menu.open { display: block; }
 
 .menu label {
   display: block;
@@ -215,9 +295,7 @@ main {
   line-height: 1.5;
 }
 
-#fileInput {
-  display: none;
-}
+#fileInput { display: none; }
 
 /* Уведомления */
 
@@ -237,8 +315,28 @@ main {
   transition: opacity .2s;
 }
 
-.toast.show {
-  opacity: 1;
+.toast.show { opacity: 1; }
+
+/* Перетаскивание */
+
+.line.drop-target {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+body.dragging-group {
+  cursor: grabbing;
+  touch-action: none;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding-left: 20px;
+    padding-right: 25px;
+  }
+
+  .group-handle {
+    right: -19px;
+  }
 }
 </style>
 </head>
@@ -246,15 +344,11 @@ main {
 <body>
 
 <header class="toolbar">
-
-  <!-- Будущее название сцены -->
   <div class="scene-title" id="sceneTitle"></div>
 
   <div class="toolbar-actions">
-
     <span id="saveState">Сохранено</span>
 
-    <!-- Назад / отмена -->
     <button type="button" id="undoButton"
             title="Отменить" aria-label="Отменить">
       <svg viewBox="0 0 24 24">
@@ -263,7 +357,6 @@ main {
       </svg>
     </button>
 
-    <!-- Только диалоги -->
     <button type="button" id="dialogueButton"
             title="Только диалоги"
             aria-label="Только диалоги"
@@ -273,7 +366,6 @@ main {
       </svg>
     </button>
 
-    <!-- Меню -->
     <button type="button" id="toolsButton"
             title="Инструменты" aria-label="Инструменты">
       <svg viewBox="0 0 24 24">
@@ -282,7 +374,6 @@ main {
         <circle cx="12" cy="19" r="1"/>
       </svg>
     </button>
-
   </div>
 </header>
 
@@ -290,6 +381,9 @@ main {
 
   <label for="fontSize">Размер шрифта</label>
   <select id="fontSize">
+    <option value="11px">11</option>
+    <option value="12px">12</option>
+    <option value="14px">14</option>
     <option value="16px">16</option>
     <option value="18px" selected>18</option>
     <option value="20px">20</option>
@@ -326,11 +420,11 @@ main {
     Текст автоматически сохраняется в браузере этого устройства.
     Для переноса текста на другое устройство используй резервную копию.
   </div>
-
 </div>
 
 <main>
-  <div id="editor" aria-label="Текст сцены"></div>
+  <div id="editor" contenteditable="true"
+       spellcheck="true" aria-label="Текст сцены"></div>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -355,8 +449,23 @@ main {
 
   let history = [];
   let historyIndex = -1;
-
   let restoring = false;
+  let selectedBlock = null;
+  let dragState = null;
+
+  /* SVG-иконки */
+
+  const icons = {
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    duplicate: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/><path d="M14 11v6M11 14h6"/>',
+    cut: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.2 8.2 12 12M8.2 15.8 20 4"/>',
+    trash: '<path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/>'
+  };
+
+  function iconSvg(name) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      icons[name] + '</svg>';
+  }
 
   /* Создание строк */
 
@@ -364,8 +473,6 @@ main {
     const line = document.createElement("div");
 
     line.className = "line";
-    line.contentEditable = "true";
-    line.spellcheck = true;
     line.dataset.block = String(blockId);
 
     if (text) {
@@ -383,10 +490,8 @@ main {
     const gap = document.createElement("div");
 
     gap.className = "line gap";
-    gap.contentEditable = "true";
-    gap.spellcheck = false;
+    gap.contentEditable = "false";
     gap.dataset.gap = "true";
-    gap.appendChild(document.createElement("br"));
 
     return gap;
   }
@@ -404,6 +509,18 @@ main {
     return element && element.closest
       ? element.closest(".line")
       : null;
+  }
+
+  /* Получение чистого текста строки */
+
+  function getLineText(line) {
+    const clone = line.cloneNode(true);
+
+    clone.querySelectorAll(
+      ".group-handle, .group-actions"
+    ).forEach(el => el.remove());
+
+    return clone.textContent;
   }
 
   /* Получение позиции курсора */
@@ -435,7 +552,7 @@ main {
   function placeCaret(line, atEnd = false) {
     if (!line) return;
 
-    line.focus({preventScroll: true});
+    editor.focus({preventScroll: true});
 
     const range = document.createRange();
 
@@ -448,6 +565,53 @@ main {
     selection.addRange(range);
   }
 
+  /* Установка курсора по позиции текста */
+
+  function placeCaretAt(line, offset) {
+    if (!line) return;
+
+    editor.focus({preventScroll: true});
+
+    const walker = document.createTreeWalker(
+      line,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode(node) {
+          if (
+            node.parentElement &&
+            node.parentElement.closest(
+              ".group-handle, .group-actions"
+            )
+          ) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+
+    let node;
+    let remaining = offset;
+
+    while ((node = walker.nextNode())) {
+      if (remaining <= node.textContent.length) {
+        const range = document.createRange();
+        range.setStart(node, remaining);
+        range.collapse(true);
+
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return;
+      }
+
+      remaining -= node.textContent.length;
+    }
+
+    placeCaret(line, true);
+  }
+
   /* Поиск строк блока */
 
   function getBlockLines(blockId) {
@@ -455,21 +619,36 @@ main {
       .filter(line => line.dataset.block === String(blockId));
   }
 
+  /* Получение всех блоков в порядке документа */
+
+  function getBlocks() {
+    const blocks = [];
+    const seen = new Set();
+
+    [...editor.children].forEach(line => {
+      if (line.classList.contains("gap")) return;
+
+      const id = line.dataset.block;
+
+      if (!seen.has(id)) {
+        seen.add(id);
+        blocks.push(id);
+      }
+    });
+
+    return blocks;
+  }
+
   /* Определение диалогов */
 
   function classifyBlocks() {
-    const ids = new Set(
-      [...editor.querySelectorAll(".line:not(.gap)")]
-        .map(line => line.dataset.block)
-    );
-
-    ids.forEach(id => {
+    getBlocks().forEach(id => {
       const lines = getBlockLines(id);
       const first = lines[0];
 
       const isDialogue =
         !!first &&
-        first.textContent.trimStart().startsWith('"');
+        getLineText(first).trimStart().startsWith('"');
 
       lines.forEach(line => {
         line.classList.toggle("dialogue", isDialogue);
@@ -477,11 +656,114 @@ main {
     });
   }
 
+  /* Удаление старых элементов управления */
+
+  function removeGroupControls() {
+    editor.querySelectorAll(
+      ".group-handle, .group-actions"
+    ).forEach(el => el.remove());
+  }
+
+  /* Создание элементов управления группами */
+
+  function renderGroupControls() {
+    removeGroupControls();
+
+    getBlocks().forEach(id => {
+      const lines = getBlockLines(id);
+
+      if (!lines.length) return;
+
+      const first = lines[0];
+      const last = lines[lines.length - 1];
+
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "group-handle";
+      handle.contentEditable = "false";
+      handle.dataset.block = id;
+      handle.setAttribute("aria-label", "Выбрать группу");
+      handle.title = "Выбрать или переместить группу";
+
+      first.appendChild(handle);
+
+      const actions = document.createElement("div");
+      actions.className = "group-actions";
+      actions.contentEditable = "false";
+      actions.dataset.block = id;
+
+      const buttons = [
+        ["copy", "Копировать", "copy"],
+        ["duplicate", "Дублировать", "duplicate"],
+        ["cut", "Вырезать", "cut"],
+        ["trash", "Удалить", "delete"]
+      ];
+
+      buttons.forEach(([name, title, className]) => {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = className;
+        button.dataset.action = name;
+        button.title = title;
+        button.setAttribute("aria-label", title);
+        button.innerHTML = iconSvg(name);
+
+        actions.appendChild(button);
+      });
+
+      last.appendChild(actions);
+    });
+
+    updateGroupSelection();
+  }
+
+  /* Обновление выделения группы */
+
+  function updateGroupSelection() {
+    editor.querySelectorAll(".line:not(.gap)")
+      .forEach(line => {
+        const active =
+          selectedBlock !== null &&
+          line.dataset.block === String(selectedBlock);
+
+        line.classList.toggle("selected", active);
+      });
+
+    editor.querySelectorAll(".group-actions")
+      .forEach(actions => {
+        actions.classList.toggle(
+          "visible",
+          selectedBlock !== null &&
+          actions.dataset.block === String(selectedBlock)
+        );
+      });
+
+    editor.querySelectorAll(".group-handle")
+      .forEach(handle => {
+        handle.classList.toggle(
+          "active",
+          selectedBlock !== null &&
+          handle.dataset.block === String(selectedBlock)
+        );
+      });
+  }
+
+  function selectGroup(id) {
+    selectedBlock = String(id);
+    updateGroupSelection();
+  }
+
+  function clearGroupSelection() {
+    selectedBlock = null;
+    updateGroupSelection();
+  }
+
   /* Проверка пустой строки */
 
   function isEmpty(line) {
     return !line ||
-      line.textContent.replace(/\u200B/g, "").trim() === "";
+      getLineText(line).replace(/\u200B/g, "").trim() === "";
   }
 
   /* Сохранение документа */
@@ -500,7 +782,7 @@ main {
           return {
             type: "line",
             block: el.dataset.block,
-            text: el.textContent
+            text: getLineText(el)
           };
         })
     };
@@ -510,6 +792,7 @@ main {
 
   function restore(data) {
     restoring = true;
+    selectedBlock = null;
 
     editor.replaceChildren();
 
@@ -538,6 +821,7 @@ main {
     }
 
     classifyBlocks();
+    renderGroupControls();
 
     restoring = false;
   }
@@ -578,37 +862,52 @@ main {
     saveState.textContent = "Сохранение…";
 
     clearTimeout(saveTimer);
-
     saveTimer = setTimeout(save, 350);
   }
 
   /* История действий */
+
+  function recordHistory() {
+    if (restoring) return;
+
+    clearTimeout(historyTimer);
+
+    const snapshot = JSON.stringify(serialize());
+
+    if (history[historyIndex] !== snapshot) {
+      history = history.slice(0, historyIndex + 1);
+      history.push(snapshot);
+
+      if (history.length > 80) {
+        history.shift();
+      }
+
+      historyIndex = history.length - 1;
+    }
+  }
 
   function pushHistory() {
     if (restoring) return;
 
     clearTimeout(historyTimer);
 
-    historyTimer = setTimeout(() => {
-      const snapshot = JSON.stringify(serialize());
-
-      if (history[historyIndex] !== snapshot) {
-        history = history.slice(0, historyIndex + 1);
-        history.push(snapshot);
-
-        if (history.length > 80) {
-          history.shift();
-        }
-
-        historyIndex = history.length - 1;
-      }
-    }, 300);
+    historyTimer = setTimeout(recordHistory, 350);
   }
 
-  function updateAfterEdit() {
+  function updateAfterEdit(structural = false) {
     classifyBlocks();
+
+    if (structural) {
+      renderGroupControls();
+    }
+
     scheduleSave();
-    pushHistory();
+
+    if (structural) {
+      recordHistory();
+    } else {
+      pushHistory();
+    }
   }
 
   /* Создание нового блока после пропуска */
@@ -619,16 +918,17 @@ main {
 
     gap.after(line);
 
+    renderGroupControls();
     placeCaret(line);
 
-    updateAfterEdit();
+    updateAfterEdit(true);
   }
 
   /* Перенос строки */
 
   function splitLine(line) {
     const offsets = getCaretOffsets(line);
-    const originalText = line.textContent;
+    const originalText = getLineText(line);
 
     const before = originalText.slice(0, offsets.start);
     const after = originalText.slice(offsets.end);
@@ -641,15 +941,337 @@ main {
     line.textContent = before;
     line.after(newLine);
 
+    renderGroupControls();
     placeCaret(newLine);
 
-    updateAfterEdit();
+    updateAfterEdit(true);
   }
 
-  /* Обработка клавиатуры */
+  /* Получение содержимого группы */
+
+  function getGroupText(id) {
+    return getBlockLines(id)
+      .map(getLineText)
+      .join("\n");
+  }
+
+  /* Буфер обмена */
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (error) {}
+
+    try {
+      const area = document.createElement("textarea");
+
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      area.style.left = "-9999px";
+
+      document.body.appendChild(area);
+      area.select();
+
+      const success = document.execCommand("copy");
+      area.remove();
+
+      return success;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /* Удаление группы */
+
+  function deleteGroup(id) {
+    const lines = getBlockLines(id);
+
+    if (!lines.length) return;
+
+    const first = lines[0];
+    const next = first.nextElementSibling;
+
+    const previous = first.previousElementSibling;
+
+    lines.forEach(line => line.remove());
+
+    if (next && next.classList.contains("gap")) {
+      next.remove();
+    } else if (previous && previous.classList.contains("gap")) {
+      previous.remove();
+    }
+
+    const remaining = editor.querySelector(".line:not(.gap)");
+
+    if (!remaining) {
+      editor.appendChild(createLine(nextBlockId++));
+    }
+
+    selectedBlock = null;
+
+    renderGroupControls();
+    updateAfterEdit(true);
+
+    const target = editor.querySelector(".line:not(.gap)");
+
+    if (target) placeCaret(target);
+  }
+
+  /* Дублирование группы */
+
+  function duplicateGroup(id) {
+    const lines = getBlockLines(id);
+
+    if (!lines.length) return;
+
+    const newId = String(nextBlockId++);
+    const copies = lines.map(line =>
+      createLine(newId, getLineText(line))
+    );
+
+    const last = lines[lines.length - 1];
+
+    let separator = createGap();
+
+    last.after(separator);
+
+    let anchor = separator;
+
+    copies.forEach(line => {
+      anchor.after(line);
+      anchor = line;
+    });
+
+    selectedBlock = newId;
+
+    renderGroupControls();
+    updateAfterEdit(true);
+
+    const first = getBlockLines(newId)[0];
+
+    if (first) placeCaret(first, true);
+
+    showToast("Группа продублирована");
+  }
+
+  /* Вырезание группы */
+
+  async function cutGroup(id) {
+    const text = getGroupText(id);
+    const success = await copyText(text);
+
+    if (!success) {
+      showToast("Не удалось скопировать текст");
+      return;
+    }
+
+    deleteGroup(id);
+    showToast("Группа вырезана");
+  }
+
+  /* Действия группы */
+
+  editor.addEventListener("click", async event => {
+    const actionButton = event.target.closest(
+      ".group-actions button"
+    );
+
+    if (actionButton) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const id = actionButton.closest(".group-actions").dataset.block;
+      const action = actionButton.dataset.action;
+
+      if (action === "copy") {
+        const success = await copyText(getGroupText(id));
+        showToast(success ? "Скопировано" : "Не удалось скопировать");
+      }
+
+      if (action === "duplicate") {
+        duplicateGroup(id);
+      }
+
+      if (action === "cut") {
+        await cutGroup(id);
+      }
+
+      if (action === "trash") {
+        deleteGroup(id);
+        showToast("Группа удалена");
+      }
+
+      return;
+    }
+
+    const handle = event.target.closest(".group-handle");
+
+    if (handle) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      selectGroup(handle.dataset.block);
+      return;
+    }
+
+    if (
+      selectedBlock !== null &&
+      !event.target.closest(".group-actions") &&
+      !event.target.closest(".group-handle")
+    ) {
+      clearGroupSelection();
+    }
+  });
+
+  /* Перетаскивание группы */
+
+  editor.addEventListener("pointerdown", event => {
+    const handle = event.target.closest(".group-handle");
+
+    if (!handle || event.button !== 0) return;
+
+    dragState = {
+      id: handle.dataset.block,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dragging: false,
+      target: null,
+      before: false
+    };
+
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch (error) {}
+  });
+
+  editor.addEventListener("pointermove", event => {
+    if (!dragState || dragState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const dx = event.clientX - dragState.startX;
+    const dy = event.clientY - dragState.startY;
+
+    if (!dragState.dragging && Math.hypot(dx, dy) > 8) {
+      dragState.dragging = true;
+      document.body.classList.add("dragging-group");
+      selectGroup(dragState.id);
+    }
+
+    if (!dragState.dragging) return;
+
+    editor.querySelectorAll(".drop-target")
+      .forEach(line => line.classList.remove("drop-target"));
+
+    const element = document.elementFromPoint(
+      event.clientX,
+      event.clientY
+    );
+
+    const targetLine = getLine(element);
+
+    if (
+      !targetLine ||
+      targetLine.classList.contains("gap") ||
+      targetLine.dataset.block === dragState.id
+    ) {
+      dragState.target = null;
+      return;
+    }
+
+    const rect = targetLine.getBoundingClientRect();
+
+    dragState.target = targetLine.dataset.block;
+    dragState.before = event.clientY < rect.top + rect.height / 2;
+
+    const targetLines = getBlockLines(dragState.target);
+
+    if (targetLines.length) {
+      targetLines[0].classList.add("drop-target");
+    }
+  });
+
+  editor.addEventListener("pointerup", event => {
+    if (!dragState || dragState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const state = dragState;
+    dragState = null;
+
+    document.body.classList.remove("dragging-group");
+
+    editor.querySelectorAll(".drop-target")
+      .forEach(line => line.classList.remove("drop-target"));
+
+    if (state.dragging && state.target) {
+      moveGroup(state.id, state.target, state.before);
+    } else if (!state.dragging) {
+      selectGroup(state.id);
+    }
+  });
+
+  editor.addEventListener("pointercancel", () => {
+    dragState = null;
+    document.body.classList.remove("dragging-group");
+
+    editor.querySelectorAll(".drop-target")
+      .forEach(line => line.classList.remove("drop-target"));
+  });
+
+  /* Перемещение группы */
+
+  function moveGroup(sourceId, targetId, before) {
+    const sourceLines = getBlockLines(sourceId);
+    const targetLines = getBlockLines(targetId);
+
+    if (!sourceLines.length || !targetLines.length) return;
+
+    const blocks = getBlocks().filter(id => id !== String(sourceId));
+
+    const targetIndex = blocks.indexOf(String(targetId));
+
+    if (targetIndex < 0) return;
+
+    const insertIndex = before ? targetIndex : targetIndex + 1;
+
+    blocks.splice(insertIndex, 0, String(sourceId));
+
+    const allGroups = new Map();
+
+    blocks.forEach(id => {
+      allGroups.set(id, getBlockLines(id));
+    });
+
+    editor.replaceChildren();
+
+    blocks.forEach((id, index) => {
+      allGroups.get(id).forEach(line => editor.appendChild(line));
+
+      if (index < blocks.length - 1) {
+        editor.appendChild(createGap());
+      }
+    });
+
+    selectedBlock = String(sourceId);
+
+    renderGroupControls();
+    updateAfterEdit(true);
+
+    showToast("Группа перемещена");
+  }
+
+  /* ENTER и BACKSPACE */
 
   editor.addEventListener("keydown", event => {
-    const line = getLine(event.target);
+    const line = getLine(
+      window.getSelection()?.anchorNode
+    );
 
     if (!line || !editor.contains(line)) return;
 
@@ -701,16 +1323,13 @@ main {
 
         line.remove();
 
-        if (
-          previous &&
-          !previous.classList.contains("gap")
-        ) {
+        if (previous && !previous.classList.contains("gap")) {
           placeCaret(previous, true);
         } else if (next) {
           placeCaret(next);
         }
 
-        updateAfterEdit();
+        updateAfterEdit(true);
         return;
       }
 
@@ -731,7 +1350,7 @@ main {
         line.remove();
         placeCaret(gap);
 
-        updateAfterEdit();
+        updateAfterEdit(true);
         return;
       }
 
@@ -744,9 +1363,10 @@ main {
         event.preventDefault();
 
         line.remove();
+        renderGroupControls();
         placeCaret(previous, true);
 
-        updateAfterEdit();
+        updateAfterEdit(true);
         return;
       }
 
@@ -759,14 +1379,15 @@ main {
         event.preventDefault();
 
         const target = previous;
-        const oldText = line.textContent;
+        const oldText = getLineText(line);
 
-        target.textContent += oldText;
+        target.appendChild(document.createTextNode(oldText));
         line.remove();
 
+        renderGroupControls();
         placeCaret(target, true);
 
-        updateAfterEdit();
+        updateAfterEdit(true);
         return;
       }
     }
@@ -775,31 +1396,37 @@ main {
   /* Ввод текста */
 
   editor.addEventListener("input", event => {
-    const line = getLine(event.target);
+    const line = getLine(
+      window.getSelection()?.anchorNode
+    );
 
     if (!line) return;
 
+    /* Убираем вложенные абзацы, если браузер их создал */
+
     [...line.querySelectorAll("div, p")]
       .forEach(child => {
-        if (child !== line) {
+        if (
+          !child.classList.contains("group-handle") &&
+          !child.classList.contains("group-actions")
+        ) {
           child.replaceWith(
             document.createTextNode(child.textContent)
           );
         }
       });
 
-    updateAfterEdit();
+    classifyBlocks();
+    scheduleSave();
+    pushHistory();
   });
 
   /* Вставка обычного текста */
 
   editor.addEventListener("paste", event => {
-    const line = getLine(event.target);
-
-    if (!line) return;
-
     const text = event.clipboardData
-      .getData("text/plain");
+      ? event.clipboardData.getData("text/plain")
+      : "";
 
     if (!text) return;
 
@@ -807,7 +1434,21 @@ main {
 
     document.execCommand("insertText", false, text);
 
-    updateAfterEdit();
+    const line = getLine(window.getSelection()?.anchorNode);
+
+    if (line) {
+      classifyBlocks();
+      scheduleSave();
+      pushHistory();
+    }
+  });
+
+  /* Снятие выбора группы при начале обычного редактирования */
+
+  editor.addEventListener("focus", () => {
+    if (selectedBlock !== null) {
+      clearGroupSelection();
+    }
   });
 
   /* Только диалоги */
@@ -863,6 +1504,7 @@ main {
   document.getElementById("undoButton")
     .addEventListener("click", () => {
       clearTimeout(historyTimer);
+      recordHistory();
 
       if (historyIndex <= 0) {
         showToast("Больше нечего отменять");
@@ -895,10 +1537,9 @@ main {
 
       link.href = url;
       link.download = "a123-backup.json";
-
       link.click();
 
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       showToast("Резервная копия подготовлена");
     });
@@ -959,12 +1600,14 @@ main {
 
       editor.replaceChildren();
       nextBlockId = 1;
+      selectedBlock = null;
 
       const line = createLine(nextBlockId++);
 
       editor.appendChild(line);
 
-      updateAfterEdit();
+      renderGroupControls();
+      updateAfterEdit(true);
       placeCaret(line);
 
       toolsMenu.classList.remove("open");
@@ -979,16 +1622,19 @@ main {
       restore(JSON.parse(stored));
     } else {
       editor.appendChild(createLine(nextBlockId++));
+      renderGroupControls();
     }
 
   } catch (error) {
     editor.replaceChildren(createLine(nextBlockId++));
+    renderGroupControls();
   }
 
   history = [JSON.stringify(serialize())];
   historyIndex = 0;
 
   classifyBlocks();
+  renderGroupControls();
 
   editor.addEventListener("blur", save);
 
