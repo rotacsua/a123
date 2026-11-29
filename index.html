@@ -4,22 +4,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <meta name="theme-color" content="#242033">
+  <meta name="description" content="A123 — personal creative archive">
+
+  <link rel="manifest" href="./manifest.json">
+
   <title>A123</title>
+
   <style>
     * {
       box-sizing: border-box;
     }
 
-    body {
+    html, body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100%;
       background: #242033;
+    }
+
+    body {
+      min-height: 100vh;
       color: #d8cbed;
       font-family: sans-serif;
     }
   </style>
 </head>
+
 <body>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+  </script>
+
 </body>
 </html>
+ 
