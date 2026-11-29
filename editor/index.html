@@ -107,6 +107,11 @@
   font-size: 25px;
   cursor: text;
 }
+    /* Режим просмотра только диалогов */
+
+#editor.dialogue-mode .block:not(.dialogue) {
+  display: none;
+}
     
   </style>
 </head>
@@ -212,12 +217,6 @@ editor.addEventListener("input", function(event) {
     block.classList.remove("dialogue");
   }
 });
-
-  /* Режим просмотра только диалогов */
-
-#editor.dialogue-mode .block:not(.dialogue) {
-  display: none;
-}
 
   // Переключение режима «Только диалоги»
 
