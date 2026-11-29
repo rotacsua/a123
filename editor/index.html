@@ -799,11 +799,17 @@ body.dragging-group #editor .line:not(.gap) {
       });
   }
 
-  function selectGroup(id) {
+    function selectGroup(id) {
     selectedBlock = String(id);
+
+    /* Убираем фокус с текстового редактора,
+       чтобы не появлялась клавиатура Android */
+
+    editor.blur();
+
     updateGroupSelection();
   }
-
+  
   function clearGroupSelection() {
     selectedBlock = null;
     updateGroupSelection();
