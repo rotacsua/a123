@@ -335,7 +335,11 @@ body.dragging-group {
   -webkit-user-select: none;
   user-select: none;
 }
+/* Уменьшение всех текстовых блоков при перетаскивании */
 
+body.dragging-group #editor .line:not(.gap) {
+  font-size: 60%;
+}
 /* Исходный блок во время перемещения */
 
 .line.drag-source {
