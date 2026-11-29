@@ -1328,9 +1328,25 @@ body.dragging-group #editor .line:not(.gap) {
       });
     }
 
-    if (!dragState.dragging) return;
+        if (!dragState.dragging) return;
 
-    /* Миниатюра следует за пальцем */
+    /* Автопрокрутка страницы при приближении к краям */
+
+    const edgeSize = 90;
+    const maxSpeed = 14;
+    const screenHeight = window.innerHeight;
+
+    if (event.clientY < edgeSize) {
+      const intensity = (edgeSize - event.clientY) / edgeSize;
+      window.scrollBy(0, -Math.ceil(intensity * maxSpeed));
+    } else if (event.clientY > screenHeight - edgeSize) {
+      const intensity =
+        (event.clientY - (screenHeight - edgeSize)) / edgeSize;
+
+      window.scrollBy(0, Math.ceil(intensity * maxSpeed));
+    }
+
+    /* Миниатюра следует за пальцем */ 
 
     if (dragState.preview) {
       dragState.preview.style.left = (event.clientX + 12) + "px";
