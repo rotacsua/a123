@@ -199,6 +199,20 @@
     selection.removeAllRanges();
     selection.addRange(range);
   });
+
+  // Автоматическое распознавание диалоговых блоков
+
+editor.addEventListener("input", function(event) {
+  const block = event.target.closest(".block");
+  if (!block) return;
+
+  if (block.textContent.startsWith('"')) {
+    block.classList.add("dialogue");
+  } else {
+    block.classList.remove("dialogue");
+  }
+});
+  
 </script>
   
 </body>
