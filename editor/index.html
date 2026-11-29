@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#242033">
-<title>A123 — Editor</title>
+<title>a123 — editor</title>
 
 <style>
 :root {
@@ -141,7 +140,7 @@ main {
   background: rgba(185,169,215,.12);
 }
 
-/* Ручка находится вне редактируемых строк */
+/* group controls stay outside editable lines */
 
 .group-handle {
   position: absolute;
@@ -336,23 +335,23 @@ body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
   <div class="scene-title" id="sceneTitle"></div>
 
   <div class="toolbar-actions">
-    <span id="saveState">Save</span>
+    <span id="saveState">saved</span>
 
-    <button type="button" id="undoButton" title="Отменить" aria-label="Отменить">
+    <button type="button" id="undoButton" title="undo" aria-label="undo">
       <svg viewBox="0 0 24 24">
         <path d="M9 14 4 9l5-5"/>
         <path d="M4 9h10a6 6 0 0 1 6 6v3"/>
       </svg>
     </button>
 
-    <button type="button" id="dialogueButton" title="Только диалоги"
-            aria-label="Только диалоги" aria-pressed="false">
+    <button type="button" id="dialogueButton" title="dialogue only"
+            aria-label="dialogue only" aria-pressed="false">
       <svg viewBox="0 0 24 24">
         <path d="M12 3.5c-5 0-9 3.3-9 7.5s4 7.5 9 7.5c1.1 0 2.2-.2 3.2-.5L20 21v-5.1c.7-1.3 1-2.8 1-4.9 0-4.2-4-7.5-9-7.5Z"/>
       </svg>
     </button>
 
-    <button type="button" id="toolsButton" title="Инструменты" aria-label="Инструменты">
+    <button type="button" id="toolsButton" title="tools" aria-label="tools">
       <svg viewBox="0 0 24 24">
         <circle cx="12" cy="5" r="1"/>
         <circle cx="12" cy="12" r="1"/>
@@ -363,13 +362,13 @@ body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
 </header>
 
 <div class="menu" id="toolsMenu">
-  <label for="fontSize">Размер шрифта</label>
+  <label for="fontSize">font size</label>
   <select id="fontSize">
     <option value="8px">8</option>
     <option value="10px">10</option>
     <option value="11px">11</option>
     <option value="12px">12</option>
-    <option value="14px"selected>14</option>
+    <option value="14px" selected>14</option>
     <option value="16px">16</option>
     <option value="18px">18</option>
     <option value="20px">20</option>
@@ -379,30 +378,30 @@ body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
     <option value="32px">32</option>
   </select>
 
-  <label for="lineHeight">Межстрочный интервал</label>
+  <label for="lineHeight">line spacing</label>
   <select id="lineHeight">
-    <option value="1.3">Компактный</option>
-    <option value="1.5">Узкий</option>
-    <option value="1.65" selected>Обычный</option>
-    <option value="1.9">Свободный</option>
-    <option value="2.2">Широкий</option>
+    <option value="1.3">compact</option>
+    <option value="1.5">narrow</option>
+    <option value="1.65" selected>normal</option>
+    <option value="1.9">relaxed</option>
+    <option value="2.2">wide</option>
   </select>
 
-  <button type="button" id="exportButton">Экспортировать резервную копию</button>
-  <button type="button" id="importButton">Импортировать резервную копию</button>
-  <button type="button" id="clearButton">Очистить редактор</button>
+  <button type="button" id="exportButton">export backup</button>
+  <button type="button" id="importButton">import backup</button>
+  <button type="button" id="clearButton">clear editor</button>
 
   <input type="file" id="fileInput" accept=".json,application/json">
 
   <div class="hint">
-    Текст автоматически сохраняется в браузере этого устройства.
-    Для переноса текста на другое устройство используй резервную копию.
+    your text is automatically saved in this browser on this device.
+    to move your text to another device, use a backup.
   </div>
 </div>
 
 <main>
   <div id="editor" contenteditable="true" spellcheck="true"
-       aria-label="Текст сцены"></div>
+       aria-label="scene text"></div>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -563,7 +562,47 @@ function removeGroupControls() {
   editor.querySelectorAll(".group-handle, .group-actions").forEach(el => el.remove());
 }
 
-/* Ручка и панель теперь находятся вне редактируемых строк. */
+/* recalculate control positions after the layout has settled */
+function positionGroupControls() {
+  const editorRect = editor.getBoundingClientRect();
+
+  editor.querySelectorAll(".group-handle").forEach(handle => {
+    const lines = getBlockLines(handle.dataset.block);
+
+    if (!lines.length) {
+      handle.remove();
+      return;
+    }
+
+    const firstRect = lines[0].getBoundingClientRect();
+
+    handle.style.top = (
+      firstRect.top - editorRect.top + editor.scrollTop +
+      (firstRect.height - handle.offsetHeight) / 2
+    ) + "px";
+  });
+
+  editor.querySelectorAll(".group-actions").forEach(actions => {
+    const lines = getBlockLines(actions.dataset.block);
+
+    if (!lines.length) {
+      actions.remove();
+      return;
+    }
+
+    const lastRect = lines[lines.length - 1].getBoundingClientRect();
+
+    actions.style.top = (
+      lastRect.bottom - editorRect.top + editor.scrollTop - 2
+    ) + "px";
+  });
+}
+
+function scheduleControlPositioning() {
+  requestAnimationFrame(positionGroupControls);
+}
+
+/* controls are separate from editable lines */
 function renderGroupControls() {
   removeGroupControls();
 
@@ -571,23 +610,13 @@ function renderGroupControls() {
     const lines = getBlockLines(id);
     if (!lines.length) return;
 
-    const first = lines[0];
-    const last = lines[lines.length - 1];
-
     const handle = document.createElement("button");
     handle.type = "button";
     handle.className = "group-handle";
     handle.contentEditable = "false";
     handle.dataset.block = id;
-    handle.setAttribute("aria-label", "Выбрать группу");
-    handle.title = "Выбрать или переместить группу";
-
-    /* Позиция напротив первой строки */
-    handle.style.top = (
-      first.offsetTop + (first.offsetHeight - 24) / 2
-    ) + "px";
-
-    editor.appendChild(handle);
+    handle.setAttribute("aria-label", "select group");
+    handle.title = "select or move group";
 
     const actions = document.createElement("div");
     actions.className = "group-actions";
@@ -595,10 +624,10 @@ function renderGroupControls() {
     actions.dataset.block = id;
 
     const buttons = [
-      ["copy", "Копировать", "copy"],
-      ["duplicate", "Дублировать", "duplicate"],
-      ["cut", "Вырезать", "cut"],
-      ["trash", "Удалить", "delete"]
+      ["copy", "copy", "copy"],
+      ["duplicate", "duplicate", "duplicate"],
+      ["cut", "cut", "cut"],
+      ["trash", "delete", "delete"]
     ];
 
     buttons.forEach(([name, title, className]) => {
@@ -612,10 +641,12 @@ function renderGroupControls() {
       actions.appendChild(button);
     });
 
-    actions.style.top = (last.offsetTop + last.offsetHeight - 2) + "px";
+    editor.appendChild(handle);
     editor.appendChild(actions);
   });
 
+  positionGroupControls();
+  scheduleControlPositioning();
   updateGroupSelection();
 }
 
@@ -639,6 +670,8 @@ function updateGroupSelection() {
       selectedBlock !== null && handle.dataset.block === String(selectedBlock)
     );
   });
+
+  scheduleControlPositioning();
 }
 
 function deactivateEditor() {
@@ -712,15 +745,15 @@ function save() {
   if (restoring) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize()));
-    saveState.textContent = "Сохранено";
+    saveState.textContent = "saved";
   } catch (error) {
-    saveState.textContent = "Ошибка сохранения";
-    showToast("Не удалось сохранить текст");
+    saveState.textContent = "save error";
+    showToast("could not save text");
   }
 }
 
 function scheduleSave() {
-  saveState.textContent = "Сохранение…";
+  saveState.textContent = "saving...";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 350);
 }
@@ -747,6 +780,7 @@ function pushHistory() {
 function updateAfterEdit(structural = false) {
   classifyBlocks();
   if (structural) renderGroupControls();
+  else scheduleControlPositioning();
   scheduleSave();
   if (structural) recordHistory();
   else pushHistory();
@@ -826,7 +860,7 @@ async function copyText(text) {
   }
 }
 
-/* Удаление группы: фокус не возвращается в редактор. */
+/* delete a group without restoring editor focus */
 function deleteGroup(id) {
   const lines = getBlockLines(id);
   if (!lines.length) return;
@@ -845,10 +879,8 @@ function deleteGroup(id) {
   }
 
   selectedBlock = null;
-  renderGroupControls();
   updateAfterEdit(true);
 
-  /* Убираем активный курсор и не вызываем клавиатуру */
   deactivateEditor();
 }
 
@@ -875,7 +907,7 @@ function duplicateGroup(id) {
 
   const first = getBlockLines(newId)[0];
   if (first) placeCaret(first, true);
-  showToast("Группа продублирована");
+  showToast("group duplicated");
 }
 
 async function cutGroup(id) {
@@ -883,12 +915,12 @@ async function cutGroup(id) {
   const success = await copyText(text);
 
   if (!success) {
-    showToast("Не удалось скопировать текст");
+    showToast("could not copy text");
     return;
   }
 
   deleteGroup(id);
-  showToast("Группа вырезана");
+  showToast("group cut");
 }
 
 editor.addEventListener("click", async event => {
@@ -903,13 +935,13 @@ editor.addEventListener("click", async event => {
 
     if (action === "copy") {
       const success = await copyText(getGroupText(id));
-      showToast(success ? "Скопировано" : "Не удалось скопировать");
+      showToast(success ? "copied" : "could not copy");
     }
     if (action === "duplicate") duplicateGroup(id);
     if (action === "cut") await cutGroup(id);
     if (action === "trash") {
       deleteGroup(id);
-      showToast("Группа удалена");
+      showToast("group deleted");
     }
     return;
   }
@@ -1095,10 +1127,10 @@ function moveGroup(sourceId, targetId, before) {
   selectedBlock = String(sourceId);
   renderGroupControls();
   updateAfterEdit(true);
-  showToast("Группа перемещена");
+  showToast("group moved");
 }
 
-/* ENTER и BACKSPACE */
+/* enter and backspace */
 editor.addEventListener("keydown", event => {
   const line = getLine(window.getSelection()?.anchorNode);
   if (!line || !editor.contains(line)) return;
@@ -1199,6 +1231,7 @@ editor.addEventListener("input", () => {
   });
 
   classifyBlocks();
+  scheduleControlPositioning();
   scheduleSave();
   pushHistory();
 });
@@ -1215,6 +1248,7 @@ editor.addEventListener("paste", event => {
   const line = getLine(window.getSelection()?.anchorNode);
   if (line) {
     classifyBlocks();
+    scheduleControlPositioning();
     scheduleSave();
     pushHistory();
   }
@@ -1228,6 +1262,7 @@ dialogueButton.addEventListener("click", () => {
   const active = editor.classList.toggle("dialogue-mode");
   dialogueButton.classList.toggle("active", active);
   dialogueButton.setAttribute("aria-pressed", String(active));
+  scheduleControlPositioning();
 });
 
 toolsButton.addEventListener("click", () => toolsMenu.classList.toggle("open"));
@@ -1240,18 +1275,23 @@ document.addEventListener("click", event => {
 
 document.getElementById("fontSize").addEventListener("change", event => {
   document.documentElement.style.setProperty("--font-size", event.target.value);
+  scheduleControlPositioning();
 });
 
 document.getElementById("lineHeight").addEventListener("change", event => {
   document.documentElement.style.setProperty("--line-height", event.target.value);
+  scheduleControlPositioning();
 });
+
+window.addEventListener("resize", scheduleControlPositioning);
+window.addEventListener("scroll", scheduleControlPositioning, {passive: true});
 
 document.getElementById("undoButton").addEventListener("click", () => {
   clearTimeout(historyTimer);
   recordHistory();
 
   if (historyIndex <= 0) {
-    showToast("Больше нечего отменять");
+    showToast("nothing to undo");
     return;
   }
 
@@ -1261,7 +1301,7 @@ document.getElementById("undoButton").addEventListener("click", () => {
 
   const first = editor.querySelector(".line:not(.gap)");
   if (first) placeCaret(first, true);
-  showToast("Действие отменено");
+  showToast("action undone");
 });
 
 document.getElementById("exportButton").addEventListener("click", () => {
@@ -1276,7 +1316,7 @@ document.getElementById("exportButton").addEventListener("click", () => {
   link.click();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast("Резервная копия подготовлена");
+  showToast("backup ready");
 });
 
 const fileInput = document.getElementById("fileInput");
@@ -1293,7 +1333,7 @@ fileInput.addEventListener("change", async () => {
     const data = JSON.parse(await file.text());
 
     if (!data || data.version !== 2 || !Array.isArray(data.lines)) {
-      throw new Error("Invalid backup");
+      throw new Error("invalid backup");
     }
 
     restore(data);
@@ -1305,16 +1345,16 @@ fileInput.addEventListener("change", async () => {
     const first = editor.querySelector(".line:not(.gap)");
     if (first) placeCaret(first, true);
 
-    showToast("Резервная копия импортирована");
+    showToast("backup imported");
   } catch (error) {
-    showToast("Не удалось прочитать копию");
+    showToast("could not read backup");
   }
 
   fileInput.value = "";
 });
 
 document.getElementById("clearButton").addEventListener("click", () => {
-  const confirmed = confirm("Очистить весь текст редактора?");
+  const confirmed = confirm("clear all text in the editor?");
   if (!confirmed) return;
 
   editor.replaceChildren();
@@ -1327,7 +1367,6 @@ document.getElementById("clearButton").addEventListener("click", () => {
   renderGroupControls();
   updateAfterEdit(true);
 
-  /* После очистки тоже оставляем редактор без фокуса */
   deactivateEditor();
   toolsMenu.classList.remove("open");
 });
