@@ -200,6 +200,18 @@ if (event.key !== "Enter") return;
     if (block.dataset.lastEnter &&
         now - Number(block.dataset.lastEnter) < 700) {
 
+      // Запоминаем место, куда нужно вернуться после Backspace
+
+const selection = window.getSelection();
+
+if (selection.rangeCount) {
+  const marker = document.createElement("span");
+  marker.dataset.returnMarker = "true";
+  marker.textContent = "\u200B";
+
+  selection.getRangeAt(0).insertNode(marker);
+}
+
       const newBlock = document.createElement("div");
       newBlock.className = "block";
       newBlock.contentEditable = "true";
