@@ -336,18 +336,22 @@ main {
 
   /* Создание строк */
 
-  function createLine(blockId, text = "") {
-    const line = document.createElement("div");
+ function createLine(blockId, text = "") {
+  const line = document.createElement("div");
 
-    line.className = "line";
-    line.contentEditable = "true";
-    line.spellcheck = true;
-    line.dataset.block = String(blockId);
+  line.className = "line";
+  line.contentEditable = "true";
+  line.spellcheck = true;
+  line.dataset.block = String(blockId);
 
+  if (text) {
     line.textContent = text;
-
-    return line;
+  } else {
+    line.appendChild(document.createElement("br"));
   }
+
+  return line;
+}
 
   /* Создание строки-пропуска */
 
