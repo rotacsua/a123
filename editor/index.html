@@ -2,281 +2,1037 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#242033">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#242033">
+<title>A123 — Editor</title>
 
-  <title>A123 — Editor</title>
-
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #242033;
-      color: #e5dcef;
-      font-family: Georgia, serif;
-    }
-
-    /* Верхняя панель */
-
-    .toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 25px;
-      padding: 17px 22px;
-      background: #242033;
-      border-bottom: 1px solid #393249;
-    }
-
-    .toolbar button {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      border: none;
-      background: transparent;
-      color: #d8cbed;
-      cursor: pointer;
-    }
-
-    .toolbar svg {
-      width: 23px;
-      height: 23px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .toolbar button:active {
-      opacity: 0.55;
-    }
-
-    /* Рабочая область */
-
-    #editor {
-      width: 100%;
-      max-width: 720px;
-      min-height: calc(100vh - 65px);
-      margin: auto;
-      padding: 32px 24px 120px;
-    }
-
-    .block {
-      min-height: 1.65em;
-      margin-bottom: 6px;
-      padding: 0;
-      outline: none;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      font-size: 18px;
-      line-height: 1.65;
-    }
-
-    .block.selected {
-      outline: 1px solid #a99ac5;
-      outline-offset: 7px;
-      border-radius: 2px;
-    }
-
-    .block:empty::before {
-      content: "";
-    }
-
-    /* Временный маркер пустого блока */
-
-/* Маркер пустого блока */
-.block:empty::before {
-  content: "·";
-  color: #a99ac5;
-  opacity: 0.8;
-  font-size: 25px;
-  cursor: text;
+<style>
+:root {
+  --bg: #242033;
+  --panel: #302a43;
+  --panel-light: #39324d;
+  --text: #eee9f7;
+  --muted: #aaa0bd;
+  --accent: #b9a9d7;
+  --border: #4a415f;
+  --font-size: 18px;
+  --line-height: 1.65;
 }
 
-/* Режим просмотра только диалогов */
-#editor.dialogue-mode .block:not(.dialogue) {
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: system-ui, sans-serif;
+}
+
+/* Верхняя панель */
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(36,32,51,.97);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar button {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #d8cbed;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+
+.toolbar button.active {
+  background: var(--panel-light);
+  color: white;
+}
+
+.toolbar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+#saveState {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Рабочая область */
+
+main {
+  max-width: 850px;
+  min-height: calc(100vh - 66px);
+  margin: auto;
+  padding: 30px 24px 45vh;
+}
+
+#editor {
+  min-height: 65vh;
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  overflow-wrap: anywhere;
+  caret-color: white;
+}
+
+/* Строки */
+
+.line {
+  min-height: var(--line-height);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+  font-size: inherit;
+  color: var(--text);
+}
+
+.line:empty::before {
+  content: "";
+  display: inline-block;
+}
+
+/* Строка-пропуск */
+
+.line.gap {
+  min-height: var(--line-height);
+  user-select: none;
+}
+
+.line.gap::before {
+  content: "·";
+  color: var(--accent);
+  opacity: .45;
+}
+
+/* Выделение */
+
+.line.selected {
+  background: rgba(185,169,215,.13);
+  border-radius: 4px;
+}
+
+/* Только диалоги */
+
+#editor.dialogue-mode .line:not(.dialogue),
+#editor.dialogue-mode .line.gap {
   display: none;
 }
-  </style>
+
+/* Меню */
+
+.menu {
+  position: fixed;
+  top: 66px;
+  right: 14px;
+  z-index: 20;
+  width: min(280px, calc(100vw - 28px));
+  padding: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 12px 35px #0006;
+  display: none;
+}
+
+.menu.open {
+  display: block;
+}
+
+.menu label {
+  display: block;
+  margin: 10px 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu select,
+.menu button {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.menu button {
+  margin-top: 9px;
+  text-align: left;
+}
+
+.menu .hint {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+#fileInput {
+  display: none;
+}
+
+/* Уведомления */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 20px;
+  background: #443b59;
+  color: white;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+</style>
 </head>
 
 <body>
 
-  <header class="toolbar">
+<header class="toolbar">
 
-    <!-- Назад -->
-    <button type="button" title="Назад" aria-label="Назад">
-      <svg viewBox="0 0 24 24">
-        <path d="M9 14 4 9l5-5"/>
-        <path d="M4 9h10a6 6 0 0 1 6 6v3"/>
-      </svg>
-    </button>
+  <button type="button" id="undoButton"
+          title="Отменить" aria-label="Отменить">
+    <svg viewBox="0 0 24 24">
+      <path d="M9 14 4 9l5-5"/>
+      <path d="M4 9h10a6 6 0 0 1 6 6v3"/>
+    </svg>
+  </button>
 
-    <!-- Диалоги -->
-    <button type="button" title="Диалоги" aria-label="Диалоги">
-      <svg viewBox="0 0 24 24">
-        <path d="M12 3.5c-5 0-9 3.3-9 7.5s4 7.5 9 7.5c1.1 0 2.2-.2 3.2-.5L20 21v-5.1c.7-1.3 1-2.8 1-4.9 0-4.2-4-7.5-9-7.5Z"/>
-      </svg>
-    </button>
+  <button type="button" id="dialogueButton"
+          title="Только диалоги"
+          aria-label="Только диалоги"
+          aria-pressed="false">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 3.5c-5 0-9 3.3-9 7.5s4 7.5 9 7.5c1.1 0 2.2-.2 3.2-.5L20 21v-5.1c.7-1.3 1-2.8 1-4.9 0-4.2-4-7.5-9-7.5Z"/>
+    </svg>
+  </button>
 
-    <!-- Инструменты -->
-    <button type="button" title="Инструменты" aria-label="Инструменты">
-      <svg viewBox="0 0 24 24">
-        <circle cx="12" cy="5" r="1"/>
-        <circle cx="12" cy="12" r="1"/>
-        <circle cx="12" cy="19" r="1"/>
-      </svg>
-    </button>
+  <div class="toolbar-spacer"></div>
 
-  </header>
+  <span id="saveState">Сохранено</span>
 
-  <main id="editor">
+  <button type="button" id="toolsButton"
+          title="Инструменты" aria-label="Инструменты">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="5" r="1"/>
+      <circle cx="12" cy="12" r="1"/>
+      <circle cx="12" cy="19" r="1"/>
+    </svg>
+  </button>
 
-    <div class="block" contenteditable="true" spellcheck="true">Начни писать здесь.</div>
+</header>
 
-  </main>
+<div class="menu" id="toolsMenu">
+
+  <label for="fontSize">Размер шрифта</label>
+  <select id="fontSize">
+    <option value="16px">16</option>
+    <option value="18px" selected>18</option>
+    <option value="20px">20</option>
+    <option value="22px">22</option>
+    <option value="24px">24</option>
+    <option value="28px">28</option>
+    <option value="32px">32</option>
+  </select>
+
+  <label for="lineHeight">Межстрочный интервал</label>
+  <select id="lineHeight">
+    <option value="1.3">Компактный</option>
+    <option value="1.5">Узкий</option>
+    <option value="1.65" selected>Обычный</option>
+    <option value="1.9">Свободный</option>
+    <option value="2.2">Широкий</option>
+  </select>
+
+  <button type="button" id="exportButton">
+    Экспортировать резервную копию
+  </button>
+
+  <button type="button" id="importButton">
+    Импортировать резервную копию
+  </button>
+
+  <button type="button" id="clearButton">
+    Очистить редактор
+  </button>
+
+  <input type="file" id="fileInput" accept=".json,application/json">
+
+  <div class="hint">
+    Текст автоматически сохраняется в браузере этого устройства.
+    Для переноса текста на другое устройство используй резервную копию.
+  </div>
+
+</div>
+
+<main>
+  <div id="editor" aria-label="Текст сцены"></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
 <script>
+(() => {
+  "use strict";
+
   const editor = document.getElementById("editor");
+  const dialogueButton = document.getElementById("dialogueButton");
+  const toolsButton = document.getElementById("toolsButton");
+  const toolsMenu = document.getElementById("toolsMenu");
+  const saveState = document.getElementById("saveState");
+  const toast = document.getElementById("toast");
 
-  editor.addEventListener("keydown", function(event) {
-    // Удаление пустого блока через Backspace
+  const STORAGE_KEY = "a123_editor_v2";
 
-if (event.key === "Backspace") {
-  const block = event.target.closest(".block");
-  if (!block) return;
+  let nextBlockId = 1;
+  let saveTimer;
+  let historyTimer;
+  let toastTimer;
 
-  const isEmpty = block.textContent.replace(/\u200B/g, "").trim() === "";
+  let history = [];
+  let historyIndex = -1;
 
-  if (isEmpty) {
-    event.preventDefault();
+  let restoring = false;
 
-    const blocks = editor.querySelectorAll(".block");
-    const marker = editor.querySelector("[data-return-marker]");
+  /* Создание строк */
 
-    if (blocks.length > 1) {
-      block.remove();
-    } else {
-      block.innerHTML = "";
-    }
+  function createLine(blockId, text = "") {
+    const line = document.createElement("div");
 
-    if (marker) {
-      const owner = marker.closest(".block");
+    line.className = "line";
+    line.contentEditable = "true";
+    line.spellcheck = true;
+    line.dataset.block = String(blockId);
 
-      owner.focus();
+    line.textContent = text;
 
-      const range = document.createRange();
-      range.setStartBefore(marker);
-      range.collapse(true);
-
-      marker.remove();
-
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
-
-    return;
+    return line;
   }
-} 
-  
-if (event.key !== "Enter") return;
 
-    event.preventDefault();
+  /* Создание строки-пропуска */
 
-    const block = event.target.closest(".block");
-    if (!block) return;
+  function createGap() {
+    const gap = document.createElement("div");
 
-    const now = Date.now();
+    gap.className = "line gap";
+    gap.contentEditable = "true";
+    gap.spellcheck = false;
+    gap.dataset.gap = "true";
 
-    // Второе нажатие Enter — создаём новый блок
-    if (block.dataset.lastEnter &&
-        now - Number(block.dataset.lastEnter) < 700) {
+    return gap;
+  }
 
-      // Запоминаем место, куда нужно вернуться после Backspace
+  /* Поиск строки */
 
-const selection = window.getSelection();
+  function getLine(node) {
+    if (!node) return null;
 
-if (selection.rangeCount) {
-  const marker = document.createElement("span");
-  marker.dataset.returnMarker = "true";
-  marker.textContent = "\u200B";
+    const element =
+      node.nodeType === Node.ELEMENT_NODE
+        ? node
+        : node.parentElement;
 
-  selection.getRangeAt(0).insertNode(marker);
-}
+    return element && element.closest
+      ? element.closest(".line")
+      : null;
+  }
 
-      const newBlock = document.createElement("div");
-      newBlock.className = "block";
-      newBlock.contentEditable = "true";
-      newBlock.spellcheck = true;
+  /* Получение позиции курсора */
 
-      block.after(newBlock);
-
-      delete block.dataset.lastEnter;
-
-      newBlock.focus();
-      return;
-    }
-
-    // Первое нажатие Enter — перенос строки
-    block.dataset.lastEnter = now;
-
+  function getCaretOffsets(line) {
     const selection = window.getSelection();
-    if (!selection.rangeCount) return;
+
+    if (!selection || !selection.rangeCount) {
+      return {start: 0, end: 0};
+    }
 
     const range = selection.getRangeAt(0);
-    range.deleteContents();
 
-    const br = document.createElement("br");
-    range.insertNode(br);
+    const before = document.createRange();
 
-    range.setStartAfter(br);
-    range.collapse(true);
+    before.selectNodeContents(line);
+    before.setEnd(range.startContainer, range.startOffset);
+
+    const start = before.toString().length;
+
+    const selected = range.toString().length;
+
+    return {
+      start,
+      end: start + selected
+    };
+  }
+
+  /* Установка курсора */
+
+  function placeCaret(line, atEnd = false) {
+    if (!line) return;
+
+    editor.focus({preventScroll: true});
+
+    const range = document.createRange();
+
+    range.selectNodeContents(line);
+    range.collapse(!atEnd);
+
+    const selection = window.getSelection();
 
     selection.removeAllRanges();
     selection.addRange(range);
+  }
+
+  /* Поиск строк блока */
+
+  function getBlockLines(blockId) {
+    return [...editor.querySelectorAll(".line:not(.gap)")]
+      .filter(line => line.dataset.block === String(blockId));
+  }
+
+  /* Определение диалогов */
+
+  function classifyBlocks() {
+    const ids = new Set(
+      [...editor.querySelectorAll(".line:not(.gap)")]
+        .map(line => line.dataset.block)
+    );
+
+    ids.forEach(id => {
+      const lines = getBlockLines(id);
+
+      const first = lines[0];
+
+      const isDialogue =
+        !!first &&
+        first.textContent.trimStart().startsWith('"');
+
+      lines.forEach(line => {
+        line.classList.toggle("dialogue", isDialogue);
+      });
+    });
+  }
+
+  /* Проверка пустой строки */
+
+  function isEmpty(line) {
+    return !line ||
+      line.textContent.replace(/\u200B/g, "").trim() === "";
+  }
+
+  /* Сохранение документа */
+
+  function serialize() {
+    return {
+      version: 2,
+      nextBlockId,
+      lines: [...editor.children]
+        .filter(el => el.classList.contains("line"))
+        .map(el => {
+          if (el.classList.contains("gap")) {
+            return {type: "gap"};
+          }
+
+          return {
+            type: "line",
+            block: el.dataset.block,
+            text: el.textContent
+          };
+        })
+    };
+  }
+
+  /* Восстановление документа */
+
+  function restore(data) {
+    restoring = true;
+
+    editor.replaceChildren();
+
+    if (data && Array.isArray(data.lines)) {
+      data.lines.forEach(item => {
+        if (item.type === "gap") {
+          editor.appendChild(createGap());
+        } else if (item.type === "line") {
+          editor.appendChild(
+            createLine(item.block || "1", item.text || "")
+          );
+        }
+      });
+
+      const ids = [...editor.querySelectorAll(".line:not(.gap)")]
+        .map(line => Number(line.dataset.block) || 0);
+
+      nextBlockId = Math.max(
+        Number(data.nextBlockId) || 1,
+        ...ids.map(id => id + 1)
+      );
+    }
+
+    if (!editor.children.length) {
+      editor.appendChild(createLine(nextBlockId++));
+    }
+
+    classifyBlocks();
+
+    restoring = false;
+  }
+
+  /* Уведомления */
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("show");
+    }, 1800);
+  }
+
+  /* Автосохранение */
+
+  function save() {
+    if (restoring) return;
+
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(serialize())
+      );
+
+      saveState.textContent = "Сохранено";
+
+    } catch (error) {
+      saveState.textContent = "Ошибка сохранения";
+      showToast("Не удалось сохранить текст");
+    }
+  }
+
+  function scheduleSave() {
+    saveState.textContent = "Сохранение…";
+
+    clearTimeout(saveTimer);
+
+    saveTimer = setTimeout(save, 350);
+  }
+
+  /* История действий */
+
+  function pushHistory() {
+    if (restoring) return;
+
+    clearTimeout(historyTimer);
+
+    historyTimer = setTimeout(() => {
+      const snapshot = JSON.stringify(serialize());
+
+      if (history[historyIndex] !== snapshot) {
+        history = history.slice(0, historyIndex + 1);
+
+        history.push(snapshot);
+
+        if (history.length > 80) {
+          history.shift();
+        }
+
+        historyIndex = history.length - 1;
+      }
+    }, 300);
+  }
+
+  function updateAfterEdit() {
+    classifyBlocks();
+    scheduleSave();
+    pushHistory();
+  }
+
+  /* Создание нового блока после пропуска */
+
+  function createNewBlock(gap) {
+    const id = nextBlockId++;
+
+    const line = createLine(id);
+
+    gap.after(line);
+
+    placeCaret(line);
+
+    updateAfterEdit();
+  }
+
+  /* Перенос строки */
+
+  function splitLine(line) {
+    const offsets = getCaretOffsets(line);
+
+    const originalText = line.textContent;
+
+    const before = originalText.slice(0, offsets.start);
+    const after = originalText.slice(offsets.end);
+
+    const newLine = createLine(
+      line.dataset.block,
+      after
+    );
+
+    line.textContent = before;
+
+    line.after(newLine);
+
+    placeCaret(newLine);
+
+    updateAfterEdit();
+  }
+
+  /* Обработка клавиатуры */
+
+  editor.addEventListener("keydown", event => {
+
+    const line = getLine(event.target);
+
+    if (!line || !editor.contains(line)) return;
+
+    const selection = window.getSelection();
+
+    if (!selection || !selection.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+
+    /* ENTER */
+
+    if (event.key === "Enter") {
+      event.preventDefault();
+
+      // Enter в строке-пропуске:
+      // создаём новую группу ниже.
+
+      if (line.classList.contains("gap")) {
+        createNewBlock(line);
+        return;
+      }
+
+      // Enter в пустой строке после текста:
+      // превращаем её в пропуск
+      // и начинаем новый блок.
+
+      const previous = line.previousElementSibling;
+
+      if (
+        isEmpty(line) &&
+        previous &&
+        !previous.classList.contains("gap")
+      ) {
+        const gap = createGap();
+
+        line.replaceWith(gap);
+
+        createNewBlock(gap);
+
+        return;
+      }
+
+      // Обычный Enter:
+      // новая строка внутри того же блока.
+
+      splitLine(line);
+
+      return;
+    }
+
+    /* BACKSPACE */
+
+    if (event.key === "Backspace") {
+
+      // Не вмешиваемся в удаление выделенного текста.
+
+      if (!selection.isCollapsed) return;
+
+      const offsets = getCaretOffsets(line);
+
+      // 1. Backspace в строке-пропуске:
+      // удаляем пропуск и возвращаемся
+      // в конец предыдущей текстовой строки.
+
+      if (line.classList.contains("gap")) {
+        event.preventDefault();
+
+        const previous = line.previousElementSibling;
+        const next = line.nextElementSibling;
+
+        line.remove();
+
+        if (
+          previous &&
+          !previous.classList.contains("gap")
+        ) {
+          placeCaret(previous, true);
+        } else if (next) {
+          placeCaret(next);
+        }
+
+        updateAfterEdit();
+
+        return;
+      }
+
+      const previous = line.previousElementSibling;
+
+      const blockId = line.dataset.block;
+
+      const firstLine = getBlockLines(blockId)[0];
+
+      // 2. Backspace в пустом новом блоке:
+      // удаляем пустую строку группы,
+      // возвращаем курсор в строку-пропуск.
+
+      if (
+        isEmpty(line) &&
+        line === firstLine &&
+        previous &&
+        previous.classList.contains("gap")
+      ) {
+        event.preventDefault();
+
+        const gap = previous;
+
+        line.remove();
+
+        placeCaret(gap);
+
+        updateAfterEdit();
+
+        return;
+      }
+
+      // 3. Backspace в пустой строке
+      // внутри того же блока.
+
+      if (
+        isEmpty(line) &&
+        previous &&
+        !previous.classList.contains("gap") &&
+        previous.dataset.block === blockId
+      ) {
+        event.preventDefault();
+
+        line.remove();
+
+        placeCaret(previous, true);
+
+        updateAfterEdit();
+
+        return;
+      }
+
+      // 4. Backspace в начале строки:
+      // объединяем её с предыдущей строкой
+      // того же блока.
+
+      if (
+        offsets.start === 0 &&
+        previous &&
+        !previous.classList.contains("gap") &&
+        previous.dataset.block === blockId
+      ) {
+        event.preventDefault();
+
+        const target = previous;
+
+        const oldText = line.textContent;
+
+        target.textContent += oldText;
+
+        line.remove();
+
+        placeCaret(target, true);
+
+        updateAfterEdit();
+
+        return;
+      }
+
+      // На границе блоков не объединяем текст.
+      // Следующий Backspace должен удалять символ
+      // обычным способом.
+    }
+
   });
 
-  // Автоматическое распознавание диалоговых блоков
+  /* Ввод текста */
 
-editor.addEventListener("input", function(event) {
-  const block = event.target.closest(".block");
-  if (!block) return;
+  editor.addEventListener("input", event => {
+    const line = getLine(event.target);
 
-  if (block.textContent.startsWith('"')) {
-    block.classList.add("dialogue");
-  } else {
-    block.classList.remove("dialogue");
+    if (!line) return;
+
+    // Сохраняем обычный текст,
+    // не позволяя браузеру создавать
+    // вложенные редакторские блоки.
+
+    [...line.querySelectorAll("div, p")]
+      .forEach(child => {
+        if (child !== line) {
+          child.replaceWith(
+            document.createTextNode(child.textContent)
+          );
+        }
+      });
+
+    updateAfterEdit();
+  });
+
+  /* Вставка обычного текста */
+
+  editor.addEventListener("paste", event => {
+    const line = getLine(event.target);
+
+    if (!line) return;
+
+    const text = event.clipboardData
+      .getData("text/plain");
+
+    if (!text) return;
+
+    event.preventDefault();
+
+    document.execCommand("insertText", false, text);
+
+    updateAfterEdit();
+  });
+
+  /* Только диалоги */
+
+  dialogueButton.addEventListener("click", () => {
+    const active = editor.classList.toggle("dialogue-mode");
+
+    dialogueButton.classList.toggle("active", active);
+
+    dialogueButton.setAttribute(
+      "aria-pressed",
+      String(active)
+    );
+  });
+
+  /* Меню инструментов */
+
+  toolsButton.addEventListener("click", () => {
+    toolsMenu.classList.toggle("open");
+  });
+
+  document.addEventListener("click", event => {
+    if (
+      !toolsMenu.contains(event.target) &&
+      !toolsButton.contains(event.target)
+    ) {
+      toolsMenu.classList.remove("open");
+    }
+  });
+
+  /* Размер шрифта */
+
+  document.getElementById("fontSize")
+    .addEventListener("change", event => {
+      document.documentElement.style.setProperty(
+        "--font-size",
+        event.target.value
+      );
+    });
+
+  /* Межстрочный интервал */
+
+  document.getElementById("lineHeight")
+    .addEventListener("change", event => {
+      document.documentElement.style.setProperty(
+        "--line-height",
+        event.target.value
+      );
+    });
+
+  /* Отмена */
+
+  document.getElementById("undoButton")
+    .addEventListener("click", () => {
+
+      clearTimeout(historyTimer);
+
+      if (historyIndex <= 0) {
+        showToast("Больше нечего отменять");
+        return;
+      }
+
+      historyIndex--;
+
+      restore(JSON.parse(history[historyIndex]));
+
+      save();
+
+      const first = editor.querySelector(".line:not(.gap)");
+
+      if (first) placeCaret(first, true);
+
+      showToast("Действие отменено");
+    });
+
+  /* Экспорт */
+
+  document.getElementById("exportButton")
+    .addEventListener("click", () => {
+
+      const blob = new Blob(
+        [JSON.stringify(serialize(), null, 2)],
+        {type: "application/json"}
+      );
+
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = "a123-backup.json";
+
+      link.click();
+
+      URL.revokeObjectURL(url);
+
+      showToast("Резервная копия подготовлена");
+    });
+
+  /* Импорт */
+
+  const fileInput = document.getElementById("fileInput");
+
+  document.getElementById("importButton")
+    .addEventListener("click", () => {
+      fileInput.click();
+    });
+
+  fileInput.addEventListener("change", async () => {
+
+    const file = fileInput.files[0];
+
+    if (!file) return;
+
+    try {
+      const data = JSON.parse(await file.text());
+
+      if (
+        !data ||
+        data.version !== 2 ||
+        !Array.isArray(data.lines)
+      ) {
+        throw new Error("Invalid backup");
+      }
+
+      restore(data);
+
+      save();
+
+      history = [JSON.stringify(serialize())];
+      historyIndex = 0;
+
+      const first = editor.querySelector(".line:not(.gap)");
+
+      if (first) placeCaret(first, true);
+
+      showToast("Резервная копия импортирована");
+
+    } catch (error) {
+      showToast("Не удалось прочитать копию");
+    }
+
+    fileInput.value = "";
+  });
+
+  /* Очистка */
+
+  document.getElementById("clearButton")
+    .addEventListener("click", () => {
+
+      const confirmed = confirm(
+        "Очистить весь текст редактора?"
+      );
+
+      if (!confirmed) return;
+
+      editor.replaceChildren();
+
+      nextBlockId = 1;
+
+      const line = createLine(nextBlockId++);
+
+      editor.appendChild(line);
+
+      updateAfterEdit();
+
+      placeCaret(line);
+
+      toolsMenu.classList.remove("open");
+    });
+
+  /* Запуск */
+
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+
+    if (stored) {
+      restore(JSON.parse(stored));
+    } else {
+      editor.appendChild(createLine(nextBlockId++));
+    }
+
+  } catch (error) {
+    editor.replaceChildren(createLine(nextBlockId++));
   }
-});
 
-  // Переключение режима «Только диалоги»
+  history = [JSON.stringify(serialize())];
+  historyIndex = 0;
 
-const dialogueButton = document.querySelector(
-  'button[title="Диалоги"]'
-);
+  classifyBlocks();
 
-dialogueButton.addEventListener("click", function() {
-  editor.classList.toggle("dialogue-mode");
+  editor.addEventListener("blur", save);
 
-  const active = editor.classList.contains("dialogue-mode");
-
-  dialogueButton.style.color = active ? "#ffffff" : "#d8cbed";
-  dialogueButton.setAttribute("aria-pressed", active);
-});
-  
+})();
 </script>
-  
+
 </body>
 </html>
