@@ -159,6 +159,42 @@
 
 if (event.key === "Backspace") {
   const block = event.target.closest(".block");
+  if (!block) return;
+
+  const isEmpty = block.textContent.replace(/\u200B/g, "").trim() === "";
+
+  if (isEmpty) {
+    event.preventDefault();
+
+    const blocks = editor.querySelectorAll(".block");
+    const marker = editor.querySelector("[data-return-marker]");
+
+    if (blocks.length > 1) {
+      block.remove();
+    } else {
+      block.innerHTML = "";
+    }
+
+    if (marker) {
+      const owner = marker.closest(".block");
+
+      owner.focus();
+
+      const range = document.createRange();
+      range.setStartBefore(marker);
+      range.collapse(true);
+
+      marker.remove();
+
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    return;
+  }
+} 
+  const block = event.target.closest(".block");
 
   if (!block) return;
 
