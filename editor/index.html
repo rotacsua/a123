@@ -218,6 +218,21 @@ editor.addEventListener("input", function(event) {
 #editor.dialogue-mode .block:not(.dialogue) {
   display: none;
 }
+
+  // Переключение режима «Только диалоги»
+
+const dialogueButton = document.querySelector(
+  'button[title="Диалоги"]'
+);
+
+dialogueButton.addEventListener("click", function() {
+  editor.classList.toggle("dialogue-mode");
+
+  const active = editor.classList.contains("dialogue-mode");
+
+  dialogueButton.style.color = active ? "#ffffff" : "#d8cbed";
+  dialogueButton.setAttribute("aria-pressed", active);
+});
   
 </script>
   
