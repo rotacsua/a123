@@ -136,6 +136,60 @@
     <div class="block" contenteditable="true" spellcheck="true">Начни писать здесь.</div>
 
   </main>
+<script>
+  const editor = document.getElementById("editor");
 
+  editor.addEventListener("keydown", function(event) {
+    if (event.key !== "Enter") return;
+
+    event.preventDefault();
+
+    const block = event.target.closest(".block");
+    if (!block) return;
+
+    const now = Date.now();
+
+    // Второе нажатие Enter — создаём новый блок
+    if (block.dataset.lastEnter &&
+        now - Number(block.dataset.lastEnter) < 700) {
+
+      if (block.lastChild &&
+          block.lastChild.nodeName === "BR") {
+        block.lastChild.remove();
+      }
+
+      const newBlock = document.createElement("div");
+      newBlock.className = "block";
+      newBlock.contentEditable = "true";
+      newBlock.spellcheck = true;
+
+      block.after(newBlock);
+
+      delete block.dataset.lastEnter;
+
+      newBlock.focus();
+      return;
+    }
+
+    // Первое нажатие Enter — перенос строки
+    block.dataset.lastEnter = now;
+
+    const selection = window.getSelection();
+    if (!selection.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+    range.deleteContents();
+
+    const br = document.createElement("br");
+    range.insertNode(br);
+
+    range.setStartAfter(br);
+    range.collapse(true);
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+</script>
+  
 </body>
 </html>
