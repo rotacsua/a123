@@ -172,6 +172,8 @@ main {
   background: transparent;
   opacity: .25;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
   display: grid;
   place-items: center;
 }
@@ -319,13 +321,55 @@ main {
 
 /* Перетаскивание */
 
-.line.drop-target {
+.line.drop-before {
   box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.line.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 body.dragging-group {
   cursor: grabbing;
   touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Исходный блок во время перемещения */
+
+.line.drag-source {
+  opacity: .22;
+}
+
+/* Миниатюра перетаскиваемого блока */
+
+.drag-preview {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  transform: scale(.6);
+  transform-origin: top left;
+  opacity: .96;
+  padding: 7px 10px;
+  border: 1px solid rgba(185,169,215,.65);
+  border-radius: 8px;
+  background: rgba(48,42,67,.97);
+  box-shadow: 0 8px 25px #0008;
+  overflow: visible;
+}
+
+.drag-preview-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  min-height: 1.4em;
+}
+
+.drag-preview-line.empty {
+  opacity: .35;
 }
 
 @media (max-width: 600px) {
@@ -381,6 +425,8 @@ body.dragging-group {
 
   <label for="fontSize">Размер шрифта</label>
   <select id="fontSize">
+    <option value="8px">8</option>
+    <option value="10px">10</option>
     <option value="11px">11</option>
     <option value="12px">12</option>
     <option value="14px">14</option>
@@ -913,13 +959,62 @@ body.dragging-group {
   /* Создание нового блока после пропуска */
 
   function createNewBlock(gap) {
-    const id = nextBlockId++;
-    const line = createLine(id);
+    const newId = String(nextBlockId++);
 
-    gap.after(line);
+    let firstNewLine = null;
+    let next = gap.nextElementSibling;
+
+    /*
+      Если после пропуска идут строки старого блока,
+      переносим их все в новый блок.
+    */
+
+    if (
+      next &&
+      next.classList.contains("line") &&
+      !next.classList.contains("gap")
+    ) {
+      const oldId = next.dataset.block;
+
+      const previous = gap.previousElementSibling;
+
+      if (
+        previous &&
+        !previous.classList.contains("gap") &&
+        previous.dataset.block === oldId
+      ) {
+        while (
+          next &&
+          next.classList.contains("line") &&
+          !next.classList.contains("gap") &&
+          next.dataset.block === oldId
+        ) {
+          next.dataset.block = newId;
+
+          if (!firstNewLine) {
+            firstNewLine = next;
+          }
+
+          next = next.nextElementSibling;
+        }
+      }
+    }
+
+    /*
+      Если после пропуска нет продолжения старого блока,
+      создаём новую пустую строку.
+    */
+
+    if (!firstNewLine) {
+      const line = createLine(newId);
+      gap.after(line);
+      firstNewLine = line;
+    }
+
+    selectedBlock = null;
 
     renderGroupControls();
-    placeCaret(line);
+    placeCaret(firstNewLine);
 
     updateAfterEdit(true);
   }
@@ -994,7 +1089,6 @@ body.dragging-group {
 
     const first = lines[0];
     const next = first.nextElementSibling;
-
     const previous = first.previousElementSibling;
 
     lines.forEach(line => line.remove());
@@ -1035,7 +1129,7 @@ body.dragging-group {
 
     const last = lines[lines.length - 1];
 
-    let separator = createGap();
+    const separator = createGap();
 
     last.after(separator);
 
@@ -1127,12 +1221,68 @@ body.dragging-group {
     }
   });
 
-  /* Перетаскивание группы */
+  /* Создание миниатюры перетаскиваемой группы */
+
+  function createDragPreview(id, x, y) {
+    const lines = getBlockLines(id);
+
+    if (!lines.length) return null;
+
+    const firstRect = lines[0].getBoundingClientRect();
+    const width = Math.max(
+      120,
+      ...lines.map(line => line.getBoundingClientRect().width)
+    );
+
+    const preview = document.createElement("div");
+    preview.className = "drag-preview";
+    preview.style.width = width + "px";
+
+    lines.forEach(line => {
+      const item = document.createElement("div");
+      const text = getLineText(line);
+
+      item.className = "drag-preview-line";
+
+      if (!text.trim()) {
+        item.classList.add("empty");
+        item.textContent = " ";
+      } else {
+        item.textContent = text;
+      }
+
+      item.style.fontSize = getComputedStyle(line).fontSize;
+      item.style.lineHeight = getComputedStyle(line).lineHeight;
+
+      preview.appendChild(item);
+    });
+
+    document.body.appendChild(preview);
+
+    preview.style.left = (x + 12) + "px";
+    preview.style.top = (y + 12) + "px";
+
+    return preview;
+  }
+
+  /* Удаление подсветки места вставки */
+
+  function clearDropTargets() {
+    editor.querySelectorAll(
+      ".drop-before, .drop-after"
+    ).forEach(line => {
+      line.classList.remove("drop-before", "drop-after");
+    });
+  }
+
+  /* Начало перетаскивания */
 
   editor.addEventListener("pointerdown", event => {
     const handle = event.target.closest(".group-handle");
 
     if (!handle || event.button !== 0) return;
+
+    event.preventDefault();
 
     dragState = {
       id: handle.dataset.block,
@@ -1141,15 +1291,16 @@ body.dragging-group {
       startY: event.clientY,
       dragging: false,
       target: null,
-      before: false
+      before: false,
+      preview: null
     };
 
-    try {
-      handle.setPointerCapture(event.pointerId);
-    } catch (error) {}
+    selectGroup(handle.dataset.block);
   });
 
-  editor.addEventListener("pointermove", event => {
+  /* Движение пальца отслеживается на уровне документа */
+
+  document.addEventListener("pointermove", event => {
     if (!dragState || dragState.pointerId !== event.pointerId) {
       return;
     }
@@ -1159,14 +1310,35 @@ body.dragging-group {
 
     if (!dragState.dragging && Math.hypot(dx, dy) > 8) {
       dragState.dragging = true;
+
       document.body.classList.add("dragging-group");
-      selectGroup(dragState.id);
+
+      dragState.preview = createDragPreview(
+        dragState.id,
+        event.clientX,
+        event.clientY
+      );
+
+      getBlockLines(dragState.id).forEach(line => {
+        line.classList.add("drag-source");
+      });
     }
 
     if (!dragState.dragging) return;
 
-    editor.querySelectorAll(".drop-target")
-      .forEach(line => line.classList.remove("drop-target"));
+    /* Миниатюра следует за пальцем */
+
+    if (dragState.preview) {
+      dragState.preview.style.left = (event.clientX + 12) + "px";
+      dragState.preview.style.top = (event.clientY + 12) + "px";
+    }
+
+    clearDropTargets();
+
+    /*
+      Миниатюра имеет pointer-events:none,
+      поэтому здесь определяется настоящий элемент под пальцем.
+    */
 
     const element = document.elementFromPoint(
       event.clientX,
@@ -1187,16 +1359,25 @@ body.dragging-group {
     const rect = targetLine.getBoundingClientRect();
 
     dragState.target = targetLine.dataset.block;
-    dragState.before = event.clientY < rect.top + rect.height / 2;
+    dragState.before =
+      event.clientY < rect.top + rect.height / 2;
 
     const targetLines = getBlockLines(dragState.target);
 
     if (targetLines.length) {
-      targetLines[0].classList.add("drop-target");
-    }
-  });
+      const marker = dragState.before
+        ? targetLines[0]
+        : targetLines[targetLines.length - 1];
 
-  editor.addEventListener("pointerup", event => {
+      marker.classList.add(
+        dragState.before ? "drop-before" : "drop-after"
+      );
+    }
+  }, {passive: false});
+
+  /* Завершение перетаскивания */
+
+  document.addEventListener("pointerup", event => {
     if (!dragState || dragState.pointerId !== event.pointerId) {
       return;
     }
@@ -1206,8 +1387,14 @@ body.dragging-group {
 
     document.body.classList.remove("dragging-group");
 
-    editor.querySelectorAll(".drop-target")
-      .forEach(line => line.classList.remove("drop-target"));
+    clearDropTargets();
+
+    editor.querySelectorAll(".drag-source")
+      .forEach(line => line.classList.remove("drag-source"));
+
+    if (state.preview) {
+      state.preview.remove();
+    }
 
     if (state.dragging && state.target) {
       moveGroup(state.id, state.target, state.before);
@@ -1216,12 +1403,24 @@ body.dragging-group {
     }
   });
 
-  editor.addEventListener("pointercancel", () => {
+  /* Отмена перетаскивания */
+
+  document.addEventListener("pointercancel", event => {
+    if (!dragState || dragState.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (dragState.preview) {
+      dragState.preview.remove();
+    }
+
+    editor.querySelectorAll(".drag-source")
+      .forEach(line => line.classList.remove("drag-source"));
+
+    clearDropTargets();
+
     dragState = null;
     document.body.classList.remove("dragging-group");
-
-    editor.querySelectorAll(".drop-target")
-      .forEach(line => line.classList.remove("drop-target"));
   });
 
   /* Перемещение группы */
@@ -1232,13 +1431,17 @@ body.dragging-group {
 
     if (!sourceLines.length || !targetLines.length) return;
 
-    const blocks = getBlocks().filter(id => id !== String(sourceId));
+    const blocks = getBlocks().filter(
+      id => id !== String(sourceId)
+    );
 
     const targetIndex = blocks.indexOf(String(targetId));
 
     if (targetIndex < 0) return;
 
-    const insertIndex = before ? targetIndex : targetIndex + 1;
+    const insertIndex = before
+      ? targetIndex
+      : targetIndex + 1;
 
     blocks.splice(insertIndex, 0, String(sourceId));
 
@@ -1251,7 +1454,9 @@ body.dragging-group {
     editor.replaceChildren();
 
     blocks.forEach((id, index) => {
-      allGroups.get(id).forEach(line => editor.appendChild(line));
+      allGroups.get(id).forEach(line => {
+        editor.appendChild(line);
+      });
 
       if (index < blocks.length - 1) {
         editor.appendChild(createGap());
@@ -1395,14 +1600,12 @@ body.dragging-group {
 
   /* Ввод текста */
 
-  editor.addEventListener("input", event => {
+  editor.addEventListener("input", () => {
     const line = getLine(
       window.getSelection()?.anchorNode
     );
 
     if (!line) return;
-
-    /* Убираем вложенные абзацы, если браузер их создал */
 
     [...line.querySelectorAll("div, p")]
       .forEach(child => {
@@ -1446,7 +1649,7 @@ body.dragging-group {
   /* Снятие выбора группы при начале обычного редактирования */
 
   editor.addEventListener("focus", () => {
-    if (selectedBlock !== null) {
+    if (selectedBlock !== null && !dragState) {
       clearGroupSelection();
     }
   });
