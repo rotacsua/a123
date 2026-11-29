@@ -200,11 +200,6 @@ if (event.key !== "Enter") return;
     if (block.dataset.lastEnter &&
         now - Number(block.dataset.lastEnter) < 700) {
 
-      if (block.lastChild &&
-          block.lastChild.nodeName === "BR") {
-        block.lastChild.remove();
-      }
-
       const newBlock = document.createElement("div");
       newBlock.className = "block";
       newBlock.contentEditable = "true";
