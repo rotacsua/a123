@@ -43,22 +43,42 @@ body {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: 8px;
+  min-height: 66px;
+  padding: 8px 12px;
   background: rgba(36,32,51,.97);
   border-bottom: 1px solid var(--border);
 }
 
+/* Свободная область под название сцены */
+
+.scene-title {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+}
+
+/* Правая группа панели */
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
 .toolbar button {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: #d8cbed;
   display: grid;
   place-items: center;
-  font-size: 20px;
+  padding: 0;
 }
 
 .toolbar button.active {
@@ -76,13 +96,11 @@ body {
   stroke-linejoin: round;
 }
 
-.toolbar-spacer {
-  flex: 1;
-}
-
 #saveState {
   color: var(--muted);
   font-size: 11px;
+  white-space: nowrap;
+  margin-right: 2px;
 }
 
 /* Рабочая область */
@@ -122,7 +140,7 @@ main {
 /* Строка-пропуск */
 
 .line.gap {
-  min-height: var(--line-height);
+  min-height: 1.65em;
   user-select: none;
 }
 
@@ -151,9 +169,9 @@ main {
 .menu {
   position: fixed;
   top: 66px;
-  right: 14px;
+  right: 12px;
   z-index: 20;
-  width: min(280px, calc(100vw - 28px));
+  width: min(280px, calc(100vw - 24px));
   padding: 14px;
   background: var(--panel);
   border: 1px solid var(--border);
@@ -222,7 +240,6 @@ main {
 .toast.show {
   opacity: 1;
 }
-
 </style>
 </head>
 
@@ -230,36 +247,43 @@ main {
 
 <header class="toolbar">
 
-  <button type="button" id="undoButton"
-          title="Отменить" aria-label="Отменить">
-    <svg viewBox="0 0 24 24">
-      <path d="M9 14 4 9l5-5"/>
-      <path d="M4 9h10a6 6 0 0 1 6 6v3"/>
-    </svg>
-  </button>
+  <!-- Будущее название сцены -->
+  <div class="scene-title" id="sceneTitle"></div>
 
-  <button type="button" id="dialogueButton"
-          title="Только диалоги"
-          aria-label="Только диалоги"
-          aria-pressed="false">
-    <svg viewBox="0 0 24 24">
-      <path d="M12 3.5c-5 0-9 3.3-9 7.5s4 7.5 9 7.5c1.1 0 2.2-.2 3.2-.5L20 21v-5.1c.7-1.3 1-2.8 1-4.9 0-4.2-4-7.5-9-7.5Z"/>
-    </svg>
-  </button>
+  <div class="toolbar-actions">
 
-  <div class="toolbar-spacer"></div>
+    <span id="saveState">Сохранено</span>
 
-  <span id="saveState">Сохранено</span>
+    <!-- Назад / отмена -->
+    <button type="button" id="undoButton"
+            title="Отменить" aria-label="Отменить">
+      <svg viewBox="0 0 24 24">
+        <path d="M9 14 4 9l5-5"/>
+        <path d="M4 9h10a6 6 0 0 1 6 6v3"/>
+      </svg>
+    </button>
 
-  <button type="button" id="toolsButton"
-          title="Инструменты" aria-label="Инструменты">
-    <svg viewBox="0 0 24 24">
-      <circle cx="12" cy="5" r="1"/>
-      <circle cx="12" cy="12" r="1"/>
-      <circle cx="12" cy="19" r="1"/>
-    </svg>
-  </button>
+    <!-- Только диалоги -->
+    <button type="button" id="dialogueButton"
+            title="Только диалоги"
+            aria-label="Только диалоги"
+            aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3.5c-5 0-9 3.3-9 7.5s4 7.5 9 7.5c1.1 0 2.2-.2 3.2-.5L20 21v-5.1c.7-1.3 1-2.8 1-4.9 0-4.2-4-7.5-9-7.5Z"/>
+      </svg>
+    </button>
 
+    <!-- Меню -->
+    <button type="button" id="toolsButton"
+            title="Инструменты" aria-label="Инструменты">
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="5" r="1"/>
+        <circle cx="12" cy="12" r="1"/>
+        <circle cx="12" cy="19" r="1"/>
+      </svg>
+    </button>
+
+  </div>
 </header>
 
 <div class="menu" id="toolsMenu">
@@ -336,22 +360,22 @@ main {
 
   /* Создание строк */
 
- function createLine(blockId, text = "") {
-  const line = document.createElement("div");
+  function createLine(blockId, text = "") {
+    const line = document.createElement("div");
 
-  line.className = "line";
-  line.contentEditable = "true";
-  line.spellcheck = true;
-  line.dataset.block = String(blockId);
+    line.className = "line";
+    line.contentEditable = "true";
+    line.spellcheck = true;
+    line.dataset.block = String(blockId);
 
-  if (text) {
-    line.textContent = text;
-  } else {
-    line.appendChild(document.createElement("br"));
+    if (text) {
+      line.textContent = text;
+    } else {
+      line.appendChild(document.createElement("br"));
+    }
+
+    return line;
   }
-
-  return line;
-}
 
   /* Создание строки-пропуска */
 
@@ -362,6 +386,7 @@ main {
     gap.contentEditable = "true";
     gap.spellcheck = false;
     gap.dataset.gap = "true";
+    gap.appendChild(document.createElement("br"));
 
     return gap;
   }
@@ -391,14 +416,12 @@ main {
     }
 
     const range = selection.getRangeAt(0);
-
     const before = document.createRange();
 
     before.selectNodeContents(line);
     before.setEnd(range.startContainer, range.startOffset);
 
     const start = before.toString().length;
-
     const selected = range.toString().length;
 
     return {
@@ -412,7 +435,7 @@ main {
   function placeCaret(line, atEnd = false) {
     if (!line) return;
 
-    editor.focus({preventScroll: true});
+    line.focus({preventScroll: true});
 
     const range = document.createRange();
 
@@ -442,7 +465,6 @@ main {
 
     ids.forEach(id => {
       const lines = getBlockLines(id);
-
       const first = lines[0];
 
       const isDialogue =
@@ -572,7 +594,6 @@ main {
 
       if (history[historyIndex] !== snapshot) {
         history = history.slice(0, historyIndex + 1);
-
         history.push(snapshot);
 
         if (history.length > 80) {
@@ -594,7 +615,6 @@ main {
 
   function createNewBlock(gap) {
     const id = nextBlockId++;
-
     const line = createLine(id);
 
     gap.after(line);
@@ -608,7 +628,6 @@ main {
 
   function splitLine(line) {
     const offsets = getCaretOffsets(line);
-
     const originalText = line.textContent;
 
     const before = originalText.slice(0, offsets.start);
@@ -620,7 +639,6 @@ main {
     );
 
     line.textContent = before;
-
     line.after(newLine);
 
     placeCaret(newLine);
@@ -631,7 +649,6 @@ main {
   /* Обработка клавиатуры */
 
   editor.addEventListener("keydown", event => {
-
     const line = getLine(event.target);
 
     if (!line || !editor.contains(line)) return;
@@ -640,24 +657,15 @@ main {
 
     if (!selection || !selection.rangeCount) return;
 
-    const range = selection.getRangeAt(0);
-
     /* ENTER */
 
     if (event.key === "Enter") {
       event.preventDefault();
 
-      // Enter в строке-пропуске:
-      // создаём новую группу ниже.
-
       if (line.classList.contains("gap")) {
         createNewBlock(line);
         return;
       }
-
-      // Enter в пустой строке после текста:
-      // превращаем её в пропуск
-      // и начинаем новый блок.
 
       const previous = line.previousElementSibling;
 
@@ -669,33 +677,21 @@ main {
         const gap = createGap();
 
         line.replaceWith(gap);
-
         createNewBlock(gap);
 
         return;
       }
 
-      // Обычный Enter:
-      // новая строка внутри того же блока.
-
       splitLine(line);
-
       return;
     }
 
     /* BACKSPACE */
 
     if (event.key === "Backspace") {
-
-      // Не вмешиваемся в удаление выделенного текста.
-
       if (!selection.isCollapsed) return;
 
       const offsets = getCaretOffsets(line);
-
-      // 1. Backspace в строке-пропуске:
-      // удаляем пропуск и возвращаемся
-      // в конец предыдущей текстовой строки.
 
       if (line.classList.contains("gap")) {
         event.preventDefault();
@@ -715,19 +711,12 @@ main {
         }
 
         updateAfterEdit();
-
         return;
       }
 
       const previous = line.previousElementSibling;
-
       const blockId = line.dataset.block;
-
       const firstLine = getBlockLines(blockId)[0];
-
-      // 2. Backspace в пустом новом блоке:
-      // удаляем пустую строку группы,
-      // возвращаем курсор в строку-пропуск.
 
       if (
         isEmpty(line) &&
@@ -740,16 +729,11 @@ main {
         const gap = previous;
 
         line.remove();
-
         placeCaret(gap);
 
         updateAfterEdit();
-
         return;
       }
-
-      // 3. Backspace в пустой строке
-      // внутри того же блока.
 
       if (
         isEmpty(line) &&
@@ -760,17 +744,11 @@ main {
         event.preventDefault();
 
         line.remove();
-
         placeCaret(previous, true);
 
         updateAfterEdit();
-
         return;
       }
-
-      // 4. Backspace в начале строки:
-      // объединяем её с предыдущей строкой
-      // того же блока.
 
       if (
         offsets.start === 0 &&
@@ -781,25 +759,17 @@ main {
         event.preventDefault();
 
         const target = previous;
-
         const oldText = line.textContent;
 
         target.textContent += oldText;
-
         line.remove();
 
         placeCaret(target, true);
 
         updateAfterEdit();
-
         return;
       }
-
-      // На границе блоков не объединяем текст.
-      // Следующий Backspace должен удалять символ
-      // обычным способом.
     }
-
   });
 
   /* Ввод текста */
@@ -808,10 +778,6 @@ main {
     const line = getLine(event.target);
 
     if (!line) return;
-
-    // Сохраняем обычный текст,
-    // не позволяя браузеру создавать
-    // вложенные редакторские блоки.
 
     [...line.querySelectorAll("div, p")]
       .forEach(child => {
@@ -896,7 +862,6 @@ main {
 
   document.getElementById("undoButton")
     .addEventListener("click", () => {
-
       clearTimeout(historyTimer);
 
       if (historyIndex <= 0) {
@@ -907,7 +872,6 @@ main {
       historyIndex--;
 
       restore(JSON.parse(history[historyIndex]));
-
       save();
 
       const first = editor.querySelector(".line:not(.gap)");
@@ -921,14 +885,12 @@ main {
 
   document.getElementById("exportButton")
     .addEventListener("click", () => {
-
       const blob = new Blob(
         [JSON.stringify(serialize(), null, 2)],
         {type: "application/json"}
       );
 
       const url = URL.createObjectURL(blob);
-
       const link = document.createElement("a");
 
       link.href = url;
@@ -951,7 +913,6 @@ main {
     });
 
   fileInput.addEventListener("change", async () => {
-
     const file = fileInput.files[0];
 
     if (!file) return;
@@ -968,7 +929,6 @@ main {
       }
 
       restore(data);
-
       save();
 
       history = [JSON.stringify(serialize())];
@@ -991,7 +951,6 @@ main {
 
   document.getElementById("clearButton")
     .addEventListener("click", () => {
-
       const confirmed = confirm(
         "Очистить весь текст редактора?"
       );
@@ -999,7 +958,6 @@ main {
       if (!confirmed) return;
 
       editor.replaceChildren();
-
       nextBlockId = 1;
 
       const line = createLine(nextBlockId++);
@@ -1007,7 +965,6 @@ main {
       editor.appendChild(line);
 
       updateAfterEdit();
-
       placeCaret(line);
 
       toolsMenu.classList.remove("open");
