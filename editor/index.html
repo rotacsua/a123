@@ -71,7 +71,8 @@ body { font-family: system-ui, sans-serif; }
   color: white;
 }
 
-.toolbar svg {
+.toolbar svg,
+.menu svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -140,7 +141,20 @@ main {
   background: rgba(185,169,215,.12);
 }
 
-/* group controls stay outside editable lines */
+/* block controls are visible only in block mode */
+
+.group-handle,
+.group-actions {
+  display: none;
+}
+
+body.block-mode .group-handle {
+  display: grid;
+}
+
+body.block-mode .group-actions.visible {
+  display: flex;
+}
 
 .group-handle {
   position: absolute;
@@ -156,7 +170,6 @@ main {
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
-  display: grid;
   place-items: center;
 }
 
@@ -176,7 +189,6 @@ main {
   position: absolute;
   z-index: 5;
   right: 0;
-  display: none;
   align-items: center;
   gap: 3px;
   padding: 2px;
@@ -185,8 +197,6 @@ main {
   -webkit-user-select: none;
   user-select: none;
 }
-
-.group-actions.visible { display: flex; }
 
 .group-actions button {
   width: 31px;
@@ -216,6 +226,8 @@ main {
 #editor.dialogue-mode .line:not(.dialogue),
 #editor.dialogue-mode .line.gap { display: none; }
 
+/* menu */
+
 .menu {
   position: fixed;
   top: 66px;
@@ -239,8 +251,7 @@ main {
   font-size: 12px;
 }
 
-.menu select,
-.menu button {
+.menu select {
   width: 100%;
   min-height: 42px;
   padding: 8px;
@@ -251,7 +262,45 @@ main {
   font: inherit;
 }
 
-.menu button { margin-top: 9px; text-align: left; }
+.menu-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.menu-icon-button {
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg);
+  color: #d8cbed;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.menu-icon-button svg {
+  width: 21px;
+  height: 21px;
+}
+
+.menu-icon-button.active {
+  background: var(--panel-light);
+  color: white;
+  border-color: var(--accent);
+}
+
+.menu-icon-button:active {
+  background: var(--panel-light);
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 14px 0;
+}
 
 .menu .hint {
   margin-top: 12px;
@@ -290,7 +339,11 @@ body.dragging-group {
   user-select: none;
 }
 
-body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
+/* 60% text size applies to the whole block mode */
+
+body.block-mode #editor .line:not(.gap) {
+  font-size: 60%;
+}
 
 .line.drag-source { opacity: .22; }
 
@@ -362,15 +415,16 @@ body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
 </header>
 
 <div class="menu" id="toolsMenu">
+
   <label for="fontSize">font size</label>
   <select id="fontSize">
     <option value="8px">8</option>
     <option value="10px">10</option>
     <option value="11px">11</option>
     <option value="12px">12</option>
-    <option value="14px" selected>14</option>
+    <option value="14px">14</option>
     <option value="16px">16</option>
-    <option value="18px">18</option>
+    <option value="18px" selected>18</option>
     <option value="20px">20</option>
     <option value="22px">22</option>
     <option value="24px">24</option>
@@ -387,9 +441,53 @@ body.dragging-group #editor .line:not(.gap) { font-size: 60%; }
     <option value="2.2">wide</option>
   </select>
 
-  <button type="button" id="exportButton">export backup</button>
-  <button type="button" id="importButton">import backup</button>
-  <button type="button" id="clearButton">clear editor</button>
+  <div class="menu-divider"></div>
+
+  <div class="menu-icon-grid">
+
+    <button type="button" class="menu-icon-button"
+            id="blockModeButton" title="block mode"
+            aria-label="block mode" aria-pressed="false">
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="3" width="8" height="8" rx="1.5"/>
+        <rect x="13" y="3" width="8" height="8" rx="1.5"/>
+        <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+        <rect x="13" y="13" width="8" height="8" rx="1.5"/>
+      </svg>
+    </button>
+
+    <button type="button" class="menu-icon-button"
+            id="exportButton" title="export backup"
+            aria-label="export backup">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3v12"/>
+        <path d="m7 10 5 5 5-5"/>
+        <path d="M4 17v3h16v-3"/>
+      </svg>
+    </button>
+
+    <button type="button" class="menu-icon-button"
+            id="importButton" title="import backup"
+            aria-label="import backup">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 15V3"/>
+        <path d="m7 8 5-5 5 5"/>
+        <path d="M4 17v3h16v-3"/>
+      </svg>
+    </button>
+
+    <button type="button" class="menu-icon-button"
+            id="clearButton" title="clear editor"
+            aria-label="clear editor">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 6h18"/>
+        <path d="M8 6V4h8v2"/>
+        <path d="m19 6-1 14H6L5 6"/>
+        <path d="M10 10v6m4-6v6"/>
+      </svg>
+    </button>
+
+  </div>
 
   <input type="file" id="fileInput" accept=".json,application/json">
 
@@ -414,10 +512,12 @@ const editor = document.getElementById("editor");
 const dialogueButton = document.getElementById("dialogueButton");
 const toolsButton = document.getElementById("toolsButton");
 const toolsMenu = document.getElementById("toolsMenu");
+const blockModeButton = document.getElementById("blockModeButton");
 const saveState = document.getElementById("saveState");
 const toast = document.getElementById("toast");
 
 const STORAGE_KEY = "a123_editor_v2";
+const BLOCK_MODE_KEY = "a123_block_mode";
 
 let nextBlockId = 1;
 let saveTimer;
@@ -428,6 +528,7 @@ let historyIndex = -1;
 let restoring = false;
 let selectedBlock = null;
 let dragState = null;
+let blockMode = false;
 
 const icons = {
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
@@ -438,6 +539,30 @@ const icons = {
 
 function iconSvg(name) {
   return '<svg viewBox="0 0 24 24" aria-hidden="true">' + icons[name] + '</svg>';
+}
+
+function setBlockMode(enabled) {
+  blockMode = !!enabled;
+  document.body.classList.toggle("block-mode", blockMode);
+
+  blockModeButton.classList.toggle("active", blockMode);
+  blockModeButton.setAttribute("aria-pressed", String(blockMode));
+
+  if (!blockMode) {
+    selectedBlock = null;
+    removeGroupControls();
+    editor.querySelectorAll(".line").forEach(line => {
+      line.classList.remove("selected");
+    });
+  } else {
+    renderGroupControls();
+  }
+
+  try {
+    localStorage.setItem(BLOCK_MODE_KEY, String(blockMode));
+  } catch (error) {}
+
+  scheduleControlPositioning();
 }
 
 function createLine(blockId, text = "") {
@@ -562,8 +687,9 @@ function removeGroupControls() {
   editor.querySelectorAll(".group-handle, .group-actions").forEach(el => el.remove());
 }
 
-/* recalculate control positions after the layout has settled */
 function positionGroupControls() {
+  if (!blockMode) return;
+
   const editorRect = editor.getBoundingClientRect();
 
   editor.querySelectorAll(".group-handle").forEach(handle => {
@@ -602,9 +728,13 @@ function scheduleControlPositioning() {
   requestAnimationFrame(positionGroupControls);
 }
 
-/* controls are separate from editable lines */
 function renderGroupControls() {
   removeGroupControls();
+
+  if (!blockMode) {
+    updateGroupSelection();
+    return;
+  }
 
   getBlocks().forEach(id => {
     const lines = getBlockLines(id);
@@ -652,7 +782,7 @@ function renderGroupControls() {
 
 function updateGroupSelection() {
   editor.querySelectorAll(".line:not(.gap)").forEach(line => {
-    const active = selectedBlock !== null &&
+    const active = blockMode && selectedBlock !== null &&
       line.dataset.block === String(selectedBlock);
     line.classList.toggle("selected", active);
   });
@@ -660,14 +790,16 @@ function updateGroupSelection() {
   editor.querySelectorAll(".group-actions").forEach(actions => {
     actions.classList.toggle(
       "visible",
-      selectedBlock !== null && actions.dataset.block === String(selectedBlock)
+      blockMode && selectedBlock !== null &&
+      actions.dataset.block === String(selectedBlock)
     );
   });
 
   editor.querySelectorAll(".group-handle").forEach(handle => {
     handle.classList.toggle(
       "active",
-      selectedBlock !== null && handle.dataset.block === String(selectedBlock)
+      blockMode && selectedBlock !== null &&
+      handle.dataset.block === String(selectedBlock)
     );
   });
 
@@ -681,6 +813,7 @@ function deactivateEditor() {
 }
 
 function selectGroup(id) {
+  if (!blockMode) return;
   selectedBlock = String(id);
   deactivateEditor();
   updateGroupSelection();
@@ -860,7 +993,6 @@ async function copyText(text) {
   }
 }
 
-/* delete a group without restoring editor focus */
 function deleteGroup(id) {
   const lines = getBlockLines(id);
   if (!lines.length) return;
@@ -880,7 +1012,6 @@ function deleteGroup(id) {
 
   selectedBlock = null;
   updateAfterEdit(true);
-
   deactivateEditor();
 }
 
@@ -926,7 +1057,7 @@ async function cutGroup(id) {
 editor.addEventListener("click", async event => {
   const actionButton = event.target.closest(".group-actions button");
 
-  if (actionButton) {
+  if (actionButton && blockMode) {
     event.preventDefault();
     event.stopPropagation();
 
@@ -947,7 +1078,7 @@ editor.addEventListener("click", async event => {
   }
 
   const handle = event.target.closest(".group-handle");
-  if (handle) {
+  if (handle && blockMode) {
     event.preventDefault();
     event.stopPropagation();
     selectGroup(handle.dataset.block);
@@ -998,6 +1129,8 @@ function clearDropTargets() {
 }
 
 editor.addEventListener("pointerdown", event => {
+  if (!blockMode) return;
+
   const handle = event.target.closest(".group-handle");
   if (!handle || event.button !== 0) return;
 
@@ -1131,6 +1264,7 @@ function moveGroup(sourceId, targetId, before) {
 }
 
 /* enter and backspace */
+
 editor.addEventListener("keydown", event => {
   const line = getLine(window.getSelection()?.anchorNode);
   if (!line || !editor.contains(line)) return;
@@ -1265,12 +1399,18 @@ dialogueButton.addEventListener("click", () => {
   scheduleControlPositioning();
 });
 
-toolsButton.addEventListener("click", () => toolsMenu.classList.toggle("open"));
+toolsButton.addEventListener("click", () => {
+  toolsMenu.classList.toggle("open");
+});
 
 document.addEventListener("click", event => {
   if (!toolsMenu.contains(event.target) && !toolsButton.contains(event.target)) {
     toolsMenu.classList.remove("open");
   }
+});
+
+blockModeButton.addEventListener("click", () => {
+  setBlockMode(!blockMode);
 });
 
 document.getElementById("fontSize").addEventListener("change", event => {
@@ -1371,6 +1511,8 @@ document.getElementById("clearButton").addEventListener("click", () => {
   toolsMenu.classList.remove("open");
 });
 
+/* restore editor data */
+
 try {
   const stored = localStorage.getItem(STORAGE_KEY);
 
@@ -1384,6 +1526,16 @@ try {
   editor.replaceChildren(createLine(nextBlockId++));
   renderGroupControls();
 }
+
+/* restore block mode preference */
+
+try {
+  blockMode = localStorage.getItem(BLOCK_MODE_KEY) === "true";
+} catch (error) {
+  blockMode = false;
+}
+
+setBlockMode(blockMode);
 
 history = [JSON.stringify(serialize())];
 historyIndex = 0;
