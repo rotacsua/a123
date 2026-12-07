@@ -516,7 +516,35 @@ const blockModeButton = document.getElementById("blockModeButton");
 const saveState = document.getElementById("saveState");
 const toast = document.getElementById("toast");
 
-const STORAGE_KEY = "a123_editor_v2";
+
+const params = new URLSearchParams(window.location.search);
+
+const sceneId = params.get("id") || "default";
+const sceneTitle = params.get("title") || "Новая сцена";
+
+const STORAGE_KEY = "a123_scene_" + sceneId;
+
+// Переносим старый текст в первую открытую карточку
+const LEGACY_STORAGE_KEY = "a123_editor_v2";
+const MIGRATION_KEY = "a123_editor_migrated_v1";
+
+if (!localStorage.getItem(MIGRATION_KEY)) {
+  const oldText = localStorage.getItem(LEGACY_STORAGE_KEY);
+
+  if (oldText && !localStorage.getItem(STORAGE_KEY)) {
+    localStorage.setItem(STORAGE_KEY, oldText);
+  }
+
+  localStorage.setItem(MIGRATION_KEY, "1");
+}
+
+// Показываем название открытой сцены
+const titleElement = document.getElementById("sceneTitle");
+
+if (titleElement) {
+  titleElement.textContent = sceneTitle;
+}
+
 const BLOCK_MODE_KEY = "a123_block_mode";
 
 let nextBlockId = 1;
