@@ -2,45 +2,308 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#242033">
+<meta name="description" content="A123 — personal creative archive">
+<link rel="manifest" href="./manifest.json">
+<title>A123 — каталог</title>
 
-  <meta name="theme-color" content="#242033">
-  <meta name="description" content="A123 — personal creative archive">
+<style>
+* {
+  box-sizing: border-box;
+}
 
-  <link rel="manifest" href="./manifest.json">
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #242033;
+  color: #e2d9ef;
+  font-family: sans-serif;
+  padding: 24px 18px;
+}
 
-  <title>A123</title>
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+h1 {
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  margin: 0;
+}
 
-    html, body {
-      margin: 0;
-      min-height: 100%;
-      background: #242033;
-    }
+.subtitle {
+  color: #9285a8;
+  font-size: 12px;
+  margin-top: 7px;
+}
 
-    body {
-      min-height: 100vh;
-      color: #d8cbed;
-      font-family: sans-serif;
-    }
-  </style>
+button {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
+.add-button {
+  background: #77668f;
+  color: white;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+
+.add-button:active {
+  background: #9380ae;
+}
+
+.section-title {
+  color: #9d90b2;
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-bottom: 15px;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.card {
+  min-height: 125px;
+  background: #302a40;
+  border: 1px solid #484057;
+  border-radius: 13px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.card:active {
+  background: #3a334d;
+}
+
+.card-title {
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.card-date {
+  color: #8f839f;
+  font-size: 10px;
+  margin-top: 15px;
+}
+
+.card input {
+  width: 100%;
+  background: #211d2d;
+  color: #fff;
+  border: 1px solid #a18abf;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 15px;
+  outline: none;
+}
+
+.empty {
+  color: #8f839f;
+  text-align: center;
+  margin-top: 65px;
+  line-height: 1.7;
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+
+.hint {
+  color: #71677f;
+  font-size: 11px;
+  margin-top: 25px;
+  text-align: center;
+}
+</style>
 </head>
 
 <body>
 
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js");
-      });
+<header>
+  <div>
+    <h1>A123</h1>
+    <div class="subtitle">PERSONAL CREATIVE ARCHIVE</div>
+  </div>
+  <button class="add-button" id="addButton">+ Карточка</button>
+</header>
+
+<div class="section-title">МОИ СЦЕНЫ</div>
+
+<div id="cards"></div>
+
+<div class="hint">
+  Нажатие — изменить название · Двойное нажатие — открыть
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const STORAGE_KEY = "a123_cards_v1";
+
+  const cardsContainer = document.getElementById("cards");
+  const addButton = document.getElementById("addButton");
+
+  let cards = [];
+
+  try {
+    cards = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    if (!Array.isArray(cards)) cards = [];
+  } catch {
+    cards = [];
+  }
+
+  function saveCards() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+  }
+
+  function createCard() {
+    const card = {
+      id: (crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now() + "_" + Math.random().toString(36).slice(2)),
+      title: "Новая сцена",
+      createdAt: Date.now()
+    };
+
+    cards.unshift(card);
+    saveCards();
+    render();
+
+    const element = cardsContainer.querySelector(
+      '[data-id="' + card.id + '"]'
+    );
+
+    if (element) startRename(element, card);
+  }
+
+  function openEditor(card) {
+    window.location.href =
+      "./editor.html?id=" + encodeURIComponent(card.id) +
+      "&title=" + encodeURIComponent(card.title);
+  }
+
+  function startRename(element, card) {
+    const titleElement = element.querySelector(".card-title");
+    const input = document.createElement("input");
+
+    input.type = "text";
+    input.value = card.title;
+    input.maxLength = 100;
+
+    titleElement.replaceWith(input);
+    input.focus();
+    input.select();
+
+    let finished = false;
+
+    function finish(save) {
+      if (finished) return;
+      finished = true;
+
+      if (save) {
+        card.title = input.value.trim() || "Без названия";
+        saveCards();
+      }
+
+      render();
     }
-  </script>
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      }
+
+      if (event.key === "Escape") {
+        finish(false);
+      }
+    });
+
+    input.addEventListener("blur", () => finish(true));
+
+    input.addEventListener("click", event => {
+      event.stopPropagation();
+    });
+  }
+
+  function render() {
+    cardsContainer.innerHTML = "";
+
+    if (cards.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent =
+        "Здесь пока пусто. Создай первую карточку.";
+      cardsContainer.appendChild(empty);
+      return;
+    }
+
+    cards.forEach(card => {
+      const element = document.createElement("div");
+      element.className = "card";
+      element.dataset.id = card.id;
+
+      const title = document.createElement("div");
+      title.className = "card-title";
+      title.textContent = card.title;
+
+      const date = document.createElement("div");
+      date.className = "card-date";
+      date.textContent = new Date(card.createdAt)
+        .toLocaleDateString("ru-RU");
+
+      element.append(title, date);
+
+      let tapTimer = null;
+
+      element.addEventListener("click", event => {
+        if (event.target.tagName === "INPUT") return;
+
+        if (event.detail >= 2) {
+          clearTimeout(tapTimer);
+          openEditor(card);
+          return;
+        }
+
+        clearTimeout(tapTimer);
+
+        tapTimer = setTimeout(() => {
+          startRename(element, card);
+        }, 300);
+      });
+
+      cardsContainer.appendChild(element);
+    });
+  }
+
+  addButton.addEventListener("click", createCard);
+
+  render();
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js");
+    });
+  }
+})();
+</script>
 
 </body>
 </html>
- 
+
